@@ -1,0 +1,2676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Colab 运行时规格与算力估算</title>
+  <style>
+    /* =========================================================================
+       设计令牌与全局重置（Material 3 极简浅色两段式卡片风格）
+       ========================================================================= */
+    :root {
+      --bg-page: #FFFFFF;
+      --bg-card-muted: #F4F6F9;
+      --bg-card-white: #FFFFFF;
+      --bg-hover: #F8FAFC;
+      --bg-drawer: #F8FAFC;
+
+      --text-primary: #0F172A;
+      --text-secondary: #334155;
+      --text-muted: #64748B;
+      --text-faint: #94A3B8;
+
+      --border-subtle: #E5E7EB;
+      --border-control: #CBD5E1;
+
+      --accent-blue: #1A73E8;
+      --accent-blue-bg: #E8F0FE;
+      --accent-blue-bar: #2563EB;
+      --accent-ram-bar: #64748B;
+      --accent-metric-bar: #1A73E8;
+
+      --badge-free-bg: #DCFCE7;
+      --badge-free-text: #166534;
+      --badge-paid-bg: #F1F5F9;
+      --badge-paid-text: #475569;
+      --badge-tight-bg: #FEF3C7;
+      --badge-tight-text: #92400E;
+      --badge-proplus-bg: #E0F2FE;
+      --badge-proplus-text: #0369A1;
+
+      --radius-card: 22px;
+      --radius-inner: 12px;
+      --radius-pill: 9999px;
+      --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.03);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 28px 20px 44px;
+    }
+
+    /* =========================================================================
+       顶部标题区
+       ========================================================================= */
+    .page-header {
+      margin-bottom: 20px;
+    }
+
+    .page-title {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.3;
+      margin-bottom: 6px;
+    }
+
+    .page-subtitle {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       卡片一：计算单元（CU）预算与波动设置卡片
+       ========================================================================= */
+    .budget-card {
+      background-color: var(--bg-card-muted);
+      border: 1px solid #EAECEF;
+      border-radius: var(--radius-card);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+
+    .budget-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+
+    .budget-title {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 3px;
+    }
+
+    .budget-formula {
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .budget-summary {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .budget-value-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cu-number {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      line-height: 1.05;
+      color: var(--text-primary);
+    }
+
+    .plan-note {
+      font-size: 13px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .privilege-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 12px;
+      font-weight: 500;
+      background-color: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      color: var(--text-secondary);
+    }
+
+    .privilege-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .privilege-badge--standard .privilege-dot {
+      background-color: #94A3B8;
+    }
+
+    .privilege-badge--premium {
+      background-color: var(--accent-blue-bg);
+      border-color: #BFDBFE;
+      color: #1D4ED8;
+    }
+
+    .privilege-badge--premium .privilege-dot {
+      background-color: var(--accent-blue);
+    }
+
+    /* Material 3 细长竖柄滑块 */
+    .slider-wrap {
+      margin: 4px 0 20px;
+      display: flex;
+      align-items: center;
+    }
+
+    .m3-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: #D5DCE4;
+      outline: none;
+      cursor: pointer;
+    }
+
+    .m3-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 5px;
+      height: 24px;
+      border-radius: 999px;
+      background-color: var(--text-primary);
+      border: 2px solid var(--bg-card-muted);
+      box-sizing: content-box;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .m3-slider::-webkit-slider-thumb:hover {
+      transform: scaleY(1.1);
+      background-color: var(--accent-blue);
+    }
+
+    .m3-slider::-moz-range-thumb {
+      width: 5px;
+      height: 24px;
+      border-radius: 999px;
+      background-color: var(--text-primary);
+      border: 2px solid var(--bg-card-muted);
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .m3-slider::-moz-range-thumb:hover {
+      transform: scaleY(1.1);
+      background-color: var(--accent-blue);
+    }
+
+    /* 底部 4 档等宽单行 Google AI 预设按钮 */
+    .preset-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .preset-caption {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .indie-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-faint);
+    }
+
+    .indie-link-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 2px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 6px;
+      transition: color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .indie-link-btn:hover {
+      color: var(--accent-blue);
+      background-color: rgba(26, 115, 232, 0.08);
+    }
+
+    .indie-link-btn.is-active {
+      color: var(--accent-blue);
+      font-weight: 600;
+      background-color: var(--accent-blue-bg);
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--border-control);
+      background-color: #FFFFFF;
+      color: #334155;
+      border-radius: var(--radius-pill);
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.25;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background-color: #F8FAFC;
+      border-color: #94A3B8;
+    }
+
+    .preset-btn.is-active {
+      background-color: var(--accent-blue-bg);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(26, 115, 232, 0.12);
+    }
+
+    /* 计费波动幅度设置行 */
+    .volatility-section {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid #E2E6EC;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .vol-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .vol-title-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vol-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .vol-coeff {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background-color: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .vol-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .vol-controls {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .vol-btn {
+      appearance: none;
+      border: 1px solid var(--border-control);
+      background-color: #FFFFFF;
+      color: #475569;
+      border-radius: var(--radius-pill);
+      padding: 5px 11px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.25;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .vol-btn:hover {
+      background-color: #F8FAFC;
+      border-color: #94A3B8;
+    }
+
+    .vol-btn.is-active {
+      background-color: var(--accent-blue-bg);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    /* =========================================================================
+       卡片二：运行时规格与算力对比表格卡片
+       ========================================================================= */
+    .table-card {
+      background-color: var(--bg-card-white);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
+      padding: 20px 22px 16px;
+      margin-bottom: 18px;
+    }
+
+    /* 表格顶部筛选与指标工具栏 */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    .category-pills {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .cat-pill {
+      appearance: none;
+      border: 1px solid transparent;
+      background-color: #F1F5F9;
+      color: #334155;
+      border-radius: var(--radius-pill);
+      padding: 6px 13px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cat-pill:hover {
+      background-color: #E2E8F0;
+    }
+
+    .cat-pill.is-active {
+      background-color: var(--accent-blue-bg);
+      border-color: var(--accent-blue);
+      color: var(--accent-blue);
+      font-weight: 600;
+    }
+
+    .toolbar-selects {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .select-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .m3-select {
+      appearance: none;
+      -webkit-appearance: none;
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-control);
+      border-radius: var(--radius-pill);
+      padding: 6px 30px 6px 12px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-primary);
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .m3-select:hover,
+    .m3-select:focus {
+      border-color: var(--accent-blue);
+      outline: none;
+    }
+
+    /* 表格响应式容器与核心列宽 */
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .spec-table thead th {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 8px 6px 11px;
+      border-bottom: 1px solid var(--border-subtle);
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .spec-table thead th:first-child {
+      padding-left: 0;
+      text-align: left;
+      width: 22%;
+    }
+
+    .spec-table thead th:nth-child(2) {
+      text-align: left;
+      width: 13%;
+    }
+
+    /* 系统内存（左）与 显存/HBM（右） */
+    .spec-table thead th:nth-child(3) {
+      text-align: right;
+      width: 10.5%;
+    }
+
+    .spec-table thead th:nth-child(4) {
+      text-align: right;
+      width: 10.5%;
+    }
+
+    /* 动态算力列 */
+    .spec-table thead th:nth-child(5) {
+      text-align: right;
+      width: 15%;
+    }
+
+    /* CU/小时 */
+    .spec-table thead th:nth-child(6) {
+      text-align: right;
+      width: 11%;
+    }
+
+    /* 预计可用 */
+    .spec-table thead th:nth-child(7) {
+      padding-right: 0;
+      text-align: right;
+      width: 18%;
+    }
+
+    .sortable-th {
+      cursor: pointer;
+      transition: color 0.15s ease;
+    }
+
+    .sortable-th:hover {
+      color: var(--text-primary);
+    }
+
+    .sortable-th.is-sorted {
+      color: var(--accent-blue);
+    }
+
+    .th-inner {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .sort-icon {
+      display: inline-flex;
+      align-items: center;
+      opacity: 0.45;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+
+    .sortable-th:hover .sort-icon,
+    .sortable-th.is-sorted .sort-icon {
+      opacity: 1;
+    }
+
+    /* 数据行样式 */
+    .runtime-row {
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .runtime-row:hover {
+      background-color: var(--bg-hover);
+    }
+
+    .runtime-row.is-expanded {
+      background-color: #F8FAFC;
+    }
+
+    .runtime-row td {
+      padding: 13px 6px;
+      border-bottom: 1px solid #F1F5F9;
+      vertical-align: middle;
+    }
+
+    .runtime-row.is-expanded td {
+      border-bottom-color: transparent;
+    }
+
+    .runtime-row td:first-child {
+      padding-left: 0;
+    }
+
+    .runtime-row td:last-child {
+      padding-right: 0;
+    }
+
+    /* 列 1：运行时机型 */
+    .name-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .row-chevron {
+      width: 15px;
+      height: 15px;
+      color: var(--text-faint);
+      flex-shrink: 0;
+      transition: transform 0.2s ease, color 0.15s ease;
+    }
+
+    .runtime-row:hover .row-chevron {
+      color: var(--text-muted);
+    }
+
+    .runtime-row.is-expanded .row-chevron {
+      transform: rotate(90deg);
+      color: var(--accent-blue);
+    }
+
+    .name-text-wrap {
+      min-width: 0;
+    }
+
+    .runtime-name {
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .runtime-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.3;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* 列 2：订阅层级徽章 */
+    .tier-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: var(--radius-pill);
+      font-size: 11.5px;
+      font-weight: 600;
+      line-height: 1.3;
+      white-space: nowrap;
+    }
+
+    .tier-badge--free {
+      background-color: var(--badge-free-bg);
+      color: var(--badge-free-text);
+    }
+
+    .tier-badge--paid {
+      background-color: var(--badge-paid-bg);
+      color: var(--badge-paid-text);
+    }
+
+    .tier-badge--tight {
+      background-color: var(--badge-tight-bg);
+      color: var(--badge-tight-text);
+    }
+
+    .tier-badge--proplus {
+      background-color: var(--badge-proplus-bg);
+      color: var(--badge-proplus-text);
+    }
+
+    /* 列 3 / 4 / 5：右对齐数值 + 纤细短进度条 */
+    .bar-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 5px;
+    }
+
+    .bar-val {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .bar-val--muted {
+      color: var(--text-faint);
+    }
+
+    .bar-unit {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-left: 2px;
+    }
+
+    .bar-track {
+      height: 4px;
+      border-radius: 999px;
+      background-color: #E2E8F0;
+      overflow: hidden;
+    }
+
+    .bar-track--mem {
+      width: 64px;
+    }
+
+    .bar-track--metric {
+      width: 78px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bar-fill--ram {
+      background-color: var(--accent-ram-bar);
+    }
+
+    .bar-fill--vram {
+      background-color: var(--accent-blue-bar);
+    }
+
+    .bar-fill--metric {
+      background-color: var(--accent-metric-bar);
+    }
+
+    /* 列 6 & 7：费率与预计可用 */
+    .td-right {
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .rate-cell-wrap,
+    .hours-cell-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .rate-val {
+      font-size: 14px;
+      font-weight: 500;
+      color: #334155;
+      line-height: 1.25;
+    }
+
+    .rate-range {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .hours-val {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .hours-base-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.2;
+    }
+
+    .hours-locked {
+      display: inline-flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.25;
+    }
+
+    .lock-icon {
+      width: 13px;
+      height: 13px;
+      color: var(--text-faint);
+      flex-shrink: 0;
+    }
+
+    /* =========================================================================
+       行内展开详情抽屉
+       ========================================================================= */
+    .detail-row td {
+      padding: 0 0 14px 0;
+      border-bottom: 1px solid #E5E7EB;
+      background-color: transparent;
+    }
+
+    .drawer-inner {
+      background-color: var(--bg-drawer);
+      border: 1px solid #E5E7EB;
+      border-radius: 14px;
+      padding: 14px 16px;
+      animation: drawerFadeIn 0.18s ease-out;
+    }
+
+    @keyframes drawerFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .drawer-chip-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .drawer-chip-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .drawer-vcpu-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: var(--radius-pill);
+      background-color: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+
+    .drawer-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .drawer-stat {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-inner);
+      padding: 9px 11px;
+    }
+
+    .drawer-stat-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-bottom: 3px;
+    }
+
+    .drawer-stat-value {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.3;
+    }
+
+    .drawer-stat-value--accent {
+      color: var(--accent-blue);
+    }
+
+    .drawer-stat-value--muted {
+      color: var(--text-faint);
+      font-weight: 500;
+    }
+
+    .drawer-notes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .drawer-note-box {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-inner);
+      padding: 9px 12px;
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.55;
+    }
+
+    .drawer-note-box strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .drawer-vol-box {
+      background-color: #FFFFFF;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-inner);
+      padding: 10px 12px;
+    }
+
+    .drawer-vol-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .drawer-vol-header strong {
+      color: var(--text-primary);
+      font-size: 12.5px;
+    }
+
+    .drawer-vol-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .drawer-vol-item {
+      background-color: #F8FAFC;
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .drawer-vol-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .drawer-vol-val {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .empty-cell {
+      text-align: center;
+      padding: 36px 16px;
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    /* 表格底部统计栏 */
+    .table-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #F1F5F9;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       卡片三：底部可折叠「参考资料与数据来源」
+       ========================================================================= */
+    .ref-card {
+      background-color: var(--bg-card-muted);
+      border: 1px solid #EAECEF;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+    }
+
+    .ref-toggle,
+    .ref-footer {
+      min-height: 54px;
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+    }
+
+    .ref-toggle {
+      width: 100%;
+      appearance: none;
+      border: none;
+      background: transparent;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 0.15s ease;
+    }
+
+    .ref-toggle:hover {
+      background-color: rgba(15, 23, 42, 0.025);
+    }
+
+    .ref-toggle-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ref-toggle-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .ref-count-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
+      background-color: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .ref-chevron {
+      width: 18px;
+      height: 18px;
+      color: var(--text-muted);
+      flex-shrink: 0;
+      transition: transform 0.25s ease;
+    }
+
+    .ref-card.is-open .ref-chevron {
+      transform: rotate(180deg);
+    }
+
+    .ref-collapse {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .ref-card.is-open .ref-collapse {
+      grid-template-rows: 1fr;
+    }
+
+    .ref-collapse-inner {
+      overflow: hidden;
+    }
+
+    .ref-body {
+      padding: 4px 22px 20px;
+      border-top: 1px solid #E5E7EB;
+      border-bottom: 1px solid #E5E7EB;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .ref-group-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin: 12px 0 8px;
+    }
+
+    .ref-group-bar {
+      width: 3px;
+      height: 13px;
+      border-radius: 999px;
+      background-color: var(--accent-blue);
+    }
+
+    .ref-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .ref-item {
+      background-color: #FFFFFF;
+      border: 1px solid #E5E7EB;
+      border-radius: var(--radius-inner);
+      padding: 10px 12px;
+      transition: border-color 0.15s ease;
+    }
+
+    .ref-item:hover {
+      border-color: #CBD5E1;
+    }
+
+    .ref-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--accent-blue);
+      text-decoration: none;
+      line-height: 1.35;
+      margin-bottom: 3px;
+    }
+
+    .ref-link:hover {
+      text-decoration: underline;
+    }
+
+    .ref-ext-icon {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      opacity: 0.8;
+    }
+
+    .ref-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .ref-methodology {
+      background-color: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: var(--radius-inner);
+      padding: 10px 13px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    .ref-footer {
+      justify-content: center;
+    }
+
+    .ref-footer .ref-link {
+      margin-bottom: 0;
+    }
+
+    /* =========================================================================
+       响应式适配
+       ========================================================================= */
+    @media (max-width: 760px) {
+      .spec-table {
+        min-width: 740px;
+      }
+      .ref-list {
+        grid-template-columns: 1fr;
+      }
+      .drawer-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .drawer-notes,
+      .drawer-vol-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 680px) {
+      .container {
+        padding: 20px 14px 32px;
+      }
+      .budget-card {
+        padding: 18px 16px;
+      }
+      .budget-summary {
+        align-items: flex-start;
+      }
+      .budget-value-row {
+        justify-content: flex-start;
+      }
+      .table-card {
+        padding: 16px 14px 14px;
+      }
+      .preset-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .ref-count-pill {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- ==================== 顶部标题 ==================== -->
+    <header class="page-header">
+      <h1 class="page-title">Google Colab 运行时规格与算力估算</h1>
+      <p class="page-subtitle">
+        聚焦 Google AI 套餐额度与动态计费波动范围，点击表头排序或点击行展开多精度与硬件详情
+      </p>
+    </header>
+
+    <!-- ==================== 卡片一：计算单元（CU）预算卡片 ==================== -->
+    <section class="budget-card" aria-label="计算单元预算与订阅档位">
+      <div class="budget-top">
+        <div>
+          <h2 class="budget-title">计算单元 (CU) 预算</h2>
+          <p class="budget-formula">预计可用时长 = 预算 ÷ 实测基准费率（支持叠加动态上浮预留）</p>
+        </div>
+
+        <div class="budget-summary">
+          <div class="budget-value-row">
+            <span id="cuDisplay" class="cu-number tabular-nums">200 CU</span>
+            <span id="planNoteDisplay" class="plan-note tabular-nums">Google AI Pro · $19.99/月（5TB 存储）</span>
+          </div>
+          <div id="privilegeBadge" class="privilege-badge privilege-badge--standard">
+            <span class="privilege-dot" aria-hidden="true"></span>
+            <span id="privilegeText">标准付费队列 · 含 A100/G4，不含 H100 与后台运行</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="slider-wrap">
+        <input
+          id="cuSlider"
+          type="range"
+          min="10"
+          max="2500"
+          step="10"
+          value="200"
+          class="m3-slider"
+          aria-label="调整计算单元 CU 预算"
+        />
+      </div>
+
+      <div>
+        <div class="preset-header-row">
+          <span class="preset-caption">Google AI 订阅档位</span>
+          <div id="indieLinks" class="indie-links" aria-label="独立 Colab 套餐参考">
+            <span>独立套餐参考：</span>
+            <button type="button" class="indie-link-btn" data-indie-id="colab-pro">Colab Pro · 100</button>
+            <span>·</span>
+            <button type="button" class="indie-link-btn" data-indie-id="colab-pro-plus">Pro+ · 600</button>
+          </div>
+        </div>
+        <div id="presetGrid" class="preset-grid" role="group" aria-label="Google AI 订阅档位">
+          <!-- JS 动态渲染等宽 4 列单行按钮 -->
+        </div>
+      </div>
+
+      <!-- 动态费率预留设置行 -->
+      <div class="volatility-section" aria-label="动态费率预留设置">
+        <div class="vol-left">
+          <div class="vol-title-row">
+            <span class="vol-title">计费波动预留</span>
+            <span id="volCoeffBadge" class="vol-coeff tabular-nums">×1.00 ~ ×1.15</span>
+          </div>
+          <span id="volDescText" class="vol-desc">以 2026 年 11 月底实测为基准，向上预留 15% 继续上浮空间</span>
+        </div>
+        <div id="volControls" class="vol-controls" role="group" aria-label="选择计费波动预留">
+          <!-- JS 动态渲染 3 档无括号预留按钮 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 卡片二：运行时规格与算力对比表格 ==================== -->
+    <main class="table-card" aria-label="运行时规格对比表">
+      <div class="toolbar">
+        <div id="categoryPills" class="category-pills" role="group" aria-label="按硬件类别筛选">
+          <!-- JS 动态渲染类别筛选药丸 -->
+        </div>
+
+        <div class="toolbar-selects">
+          <label class="select-group">
+            <span>权限</span>
+            <select id="tierFilterSelect" class="m3-select" aria-label="按订阅权限筛选">
+              <option value="all">全部层级</option>
+              <option value="current">当前套餐可用</option>
+              <option value="free">仅免费可用</option>
+            </select>
+          </label>
+
+          <label class="select-group">
+            <span>算力列</span>
+            <select id="metricSelect" class="m3-select" aria-label="切换算力指标列">
+              <option value="bf16">BF16 稠密</option>
+              <option value="lowprec">FP8 / INT8</option>
+              <option value="bw">显存带宽</option>
+              <option value="eff">每 CU 性价比</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th>运行时机型</th>
+              <th>订阅层级</th>
+              <th class="sortable-th" data-sort-key="ram">
+                <span class="th-inner">
+                  <span>系统内存</span>
+                  <span class="sort-icon" aria-hidden="true"></span>
+                </span>
+              </th>
+              <th class="sortable-th" data-sort-key="vram">
+                <span class="th-inner">
+                  <span>显存/HBM</span>
+                  <span class="sort-icon" aria-hidden="true"></span>
+                </span>
+              </th>
+              <th class="sortable-th" data-sort-key="metric">
+                <span class="th-inner">
+                  <span id="metricThLabel">BF16 稠密</span>
+                  <span class="sort-icon" aria-hidden="true"></span>
+                </span>
+              </th>
+              <th class="sortable-th" data-sort-key="cuRate">
+                <span class="th-inner">
+                  <span>CU/小时</span>
+                  <span class="sort-icon" aria-hidden="true"></span>
+                </span>
+              </th>
+              <th class="sortable-th" data-sort-key="hours">
+                <span class="th-inner">
+                  <span>预计可用</span>
+                  <span class="sort-icon" aria-hidden="true"></span>
+                </span>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="runtimeTableBody">
+            <!-- JS 动态渲染全部运行时与展开详情行 -->
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        <span id="footerCount">显示 10 / 10 种运行时</span>
+        <span>CU 90 天滚动有效（先进先出）· 实际消耗以 Colab 实时面板为准</span>
+      </footer>
+    </main>
+
+    <!-- ==================== 卡片三：底部可折叠「参考资料与数据来源」 ==================== -->
+    <section id="refCard" class="ref-card" aria-label="参考资料与数据来源">
+      <button
+        id="refToggleBtn"
+        type="button"
+        class="ref-toggle"
+        aria-expanded="false"
+        aria-controls="refCollapsePanel"
+      >
+        <span class="ref-toggle-left">
+          <span class="ref-toggle-title">参考资料与数据来源</span>
+          <span class="ref-count-pill">13 条官方与实测来源</span>
+        </span>
+        <svg class="ref-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+
+      <div id="refCollapsePanel" class="ref-collapse">
+        <div class="ref-collapse-inner">
+          <div class="ref-body">
+            <!-- 分组一：Google AI 套餐与 Colab 动态计费 -->
+            <div>
+              <h3 class="ref-group-title">
+                <span class="ref-group-bar" aria-hidden="true"></span>
+                <span>Google AI 套餐与 Colab 动态计费</span>
+              </h3>
+              <ul class="ref-list">
+                <li class="ref-item">
+                  <a class="ref-link" href="https://one.google.com/about/google-ai-plans/" target="_blank" rel="noopener noreferrer">
+                    <span>Google One · Google AI 订阅套餐官方页</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">AI Plus (50 CU) / AI Pro (200 CU) / AI Ultra 权益总览</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://support.google.com/googleone/answer/16286513" target="_blank" rel="noopener noreferrer">
+                    <span>Google One 帮助中心 · AI Ultra 5x / 20x 额度说明</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">确认 Ultra 5x (1,000 CU) 与 Ultra 20x (2,000 CU) 档位差异</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://research.google.com/colaboratory/faq.html" target="_blank" rel="noopener noreferrer">
+                    <span>Google Colab 官方 FAQ · 动态限额与合并扣费规则</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">计算单元 90 天滚动有效、先进先出及动态费率说明</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://github.com/googlecolab/colabtools/issues/6076" target="_blank" rel="noopener noreferrer">
+                    <span>GitHub googlecolab/colabtools Issue #6076</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">官方说明 H100 锁 Ultra/Pro+ 及向 Pro 开放 G4 权限</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://github.com/googlecolab/colabtools/issues/6194" target="_blank" rel="noopener noreferrer">
+                    <span>GitHub googlecolab/colabtools Issue #6194</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">2026 年 10 月底至 11 月底社区记录的 A100 / L4 / G4 费率单边上浮实证</p>
+                </li>
+              </ul>
+            </div>
+
+            <!-- 分组二：NVIDIA GPU 与 Google Cloud 实例架构 -->
+            <div>
+              <h3 class="ref-group-title">
+                <span class="ref-group-bar" aria-hidden="true"></span>
+                <span>NVIDIA GPU 与 Google Cloud 实例架构</span>
+              </h3>
+              <ul class="ref-list">
+                <li class="ref-item">
+                  <a class="ref-link" href="https://www.nvidia.com/en-us/data-center/tesla-t4/" target="_blank" rel="noopener noreferrer">
+                    <span>NVIDIA Tesla T4 (Turing) 数据表</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">16 GB GDDR6、320 GB/s 带宽、65 TFLOPS FP16 / 130 TOPS INT8</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://www.nvidia.com/en-us/data-center/l4/" target="_blank" rel="noopener noreferrer">
+                    <span>NVIDIA L4 (Ada Lovelace) 数据表</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">24 GB GDDR6、300 GB/s 带宽；FP8 支持 FP16 累加全速 / FP32 折半</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://www.nvidia.com/en-us/data-center/a100/" target="_blank" rel="noopener noreferrer">
+                    <span>NVIDIA A100 SXM4 (40GB / 80GB) 架构文档</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">HBM2e 1,555 / 2,039 GB/s、312 TFLOPS BF16 稠密、不支持原生 FP8</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://cloud.google.com/compute/docs/accelerator-optimized-machines#g4-vms" target="_blank" rel="noopener noreferrer">
+                    <span>Google Cloud G4 实例与 RTX PRO 6000 Server 规格</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">g4-standard-48（48 核 / 176 GB 内存 / 96 GB 显存 / Blackwell FP4）</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener noreferrer">
+                    <span>NVIDIA H100 80GB SXM (Hopper) 架构白皮书</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">3,350 GB/s HBM3、989.5 TFLOPS BF16 与全速 FP8（FP32 累加）</p>
+                </li>
+              </ul>
+            </div>
+
+            <!-- 分组三：Google Cloud TPU 架构 -->
+            <div>
+              <h3 class="ref-group-title">
+                <span class="ref-group-bar" aria-hidden="true"></span>
+                <span>Google Cloud TPU 架构</span>
+              </h3>
+              <ul class="ref-list">
+                <li class="ref-item">
+                  <a class="ref-link" href="https://cloud.google.com/tpu/docs/v5e" target="_blank" rel="noopener noreferrer">
+                    <span>Google Cloud TPU v5e 官方架构规格</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">单芯片 16 GB HBM、819 GB/s 带宽、197 TFLOPS BF16 / 393 TOPS INT8</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://cloud.google.com/tpu/docs/v6e" target="_blank" rel="noopener noreferrer">
+                    <span>Google Cloud TPU v6e (Trillium) 官方规格</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">单芯片 32 GB HBM、1,638 GB/s 带宽、918 TFLOPS BF16 稠密峰值</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://colab.research.google.com/notebooks/tpu.ipynb" target="_blank" rel="noopener noreferrer">
+                    <span>Google Colab TPU 运行时官方指南</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">JAX 与 PyTorch/XLA 环境配置及单芯片切片调度说明</p>
+                </li>
+              </ul>
+            </div>
+
+            <div class="ref-methodology">
+              <strong>口径说明：</strong>全表算力均已统一折算为稠密（Dense）峰值，避免 2:4 结构化稀疏翻倍误导；带 <code>FP8*</code> 标注的 L4 与 G4 在 FP16 累加时达到满速，在 FP32 累加时吞吐折半；基准费率已对齐 2026 年 11 月底实测，历史上出现的下浮属于跨月阶段性暗调而非实时低谷打折。
+            </div>
+          </div>
+          <footer class="ref-footer">
+            <a class="ref-link" href="https://github.com/concentrate1/share" target="_blank" rel="noopener noreferrer">本项目GitHub仓库</a>
+          </footer>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =======================================================================
+         1. 核心数据源（2026 年 11 月底核验，聚焦 Google AI 套餐与稠密算力）
+         ======================================================================= */
+      const PLAN_PRESETS = [
+        {
+          id: 'ai-plus',
+          label: 'AI Plus · 50 CU',
+          cu: 50,
+          premium: false,
+          note: 'Google AI Plus · $4.99/月（400GB 存储）'
+        },
+        {
+          id: 'ai-pro',
+          label: 'AI Pro · 200 CU',
+          cu: 200,
+          premium: false,
+          note: 'Google AI Pro · $19.99/月（5TB 存储）'
+        },
+        {
+          id: 'ai-ultra-5x',
+          label: 'AI Ultra 5x · 1,000 CU',
+          cu: 1000,
+          premium: true,
+          note: 'Google AI Ultra 5x · $99.99/月（20TB 存储）'
+        },
+        {
+          id: 'ai-ultra-20x',
+          label: 'AI Ultra 20x · 2,000 CU',
+          cu: 2000,
+          premium: true,
+          note: 'Google AI Ultra 20x · $199.99/月（30TB 存储）'
+        }
+      ];
+
+      const INDIE_PLANS = [
+        {
+          id: 'colab-pro',
+          label: 'Colab Pro · 100',
+          cu: 100,
+          premium: false,
+          note: '独立 Colab Pro · $9.99/月（100 CU）'
+        },
+        {
+          id: 'colab-pro-plus',
+          label: 'Pro+ · 600',
+          cu: 600,
+          premium: true,
+          note: '独立 Colab Pro+ · $49.99/月（600 CU）'
+        }
+      ];
+
+      const ALL_PLANS = [...PLAN_PRESETS, ...INDIE_PLANS];
+
+      const VOLATILITY_OPTIONS = [
+        {
+          id: 'base',
+          low: 0,
+          high: 0,
+          label: '0% 基准',
+          coeff: '×1.00 固定',
+          desc: '按 2026 年 11 月底实测费率固定估算，不计额外波动'
+        },
+        {
+          id: 'up15',
+          low: 0,
+          high: 0.15,
+          label: '+15% 上浮',
+          coeff: '×1.00 ~ ×1.15',
+          desc: '以 2026 年 11 月底实测为基准，向上预留 15% 继续上浮空间'
+        },
+        {
+          id: 'up30',
+          low: 0,
+          high: 0.30,
+          label: '+30% 高压',
+          coeff: '×1.00 ~ ×1.30',
+          desc: '参考 10 月底 A100 单次涨价幅度，向上预留 30% 缓冲'
+        }
+      ];
+
+      const METRIC_META = {
+        bf16: { label: 'BF16 稠密' },
+        lowprec: { label: 'FP8 / INT8' },
+        bw: { label: '显存带宽' },
+        eff: { label: '每 CU 性价比' }
+      };
+
+      const RUNTIMES = [
+        {
+          id: 'std-cpu',
+          name: '标准 CPU',
+          category: 'CPU',
+          sub: 'Intel Xeon · 2 核',
+          tierLabel: '免费/付费',
+          tierType: 'free',
+          ram: 12.7,
+          vram: 0,
+          bf16: 0,
+          lowPrec: 0,
+          lowPrecTag: '—',
+          bw: 0,
+          cuRate: 0.08,
+          histLowRate: 0.07,
+          refRate: '0.07–0.10 CU/h',
+          vcpu: '2 核',
+          fp32: '—',
+          fp4: '—',
+          fp8Detail: '无硬件矩阵加速',
+          desc: '适合日常 Python 脚本、轻量爬虫与基础数据处理。'
+        },
+        {
+          id: 'high-ram-cpu',
+          name: '高内存 CPU',
+          category: 'CPU',
+          sub: 'Intel Xeon · ~8 核',
+          tierLabel: '付费可用',
+          tierType: 'paid',
+          ram: 51,
+          vram: 0,
+          bf16: 0,
+          lowPrec: 0,
+          lowPrecTag: '—',
+          bw: 0,
+          cuRate: 0.25,
+          histLowRate: 0.20,
+          refRate: '0.20–0.32 CU/h',
+          vcpu: '~8 核',
+          fp32: '—',
+          fp4: '—',
+          fp8Detail: '无硬件矩阵加速',
+          desc: '适合大体积表格清洗与特征工程，避免内存溢出。'
+        },
+        {
+          id: 't4-gpu',
+          name: 'T4 GPU',
+          category: 'GPU',
+          sub: 'Tesla T4 · Turing',
+          tierLabel: '免费/付费',
+          tierType: 'free',
+          ram: 12.7,
+          vram: 16,
+          bf16: 65,
+          lowPrec: 130,
+          lowPrecTag: 'INT8',
+          bw: 320,
+          cuRate: 1.18,
+          histLowRate: 1.10,
+          refRate: '1.10–1.25 CU/h',
+          vcpu: '2 核 · 高内存版 ~51GB',
+          fp32: '8.1 TFLOPS',
+          fp4: '不支持',
+          fp8Detail: '不支持原生 FP8（仅 FP16 / INT8，且无原生 BF16）',
+          desc: '免费入门主力；不支持原生 BF16 与 FP8，但 320 GB/s 显存带宽略高于 L4。'
+        },
+        {
+          id: 'l4-gpu',
+          name: 'L4 GPU',
+          category: 'GPU',
+          sub: 'NVIDIA L4 · Ada',
+          tierLabel: '付费可用',
+          tierType: 'paid',
+          ram: 53,
+          vram: 24,
+          bf16: 121,
+          lowPrec: 242.5,
+          lowPrecTag: 'FP8*',
+          bw: 300,
+          cuRate: 1.94,
+          histLowRate: 1.55,
+          refRate: '年中 ~1.55 → 11 月底 ~1.94 CU/h',
+          vcpu: '12 核',
+          fp32: '30.3 TFLOPS',
+          fp4: '不支持',
+          fp8Detail: '原生 FP8：FP16 累加 242.5 TFLOPS，FP32 累加折半为 121 TFLOPS',
+          desc: '性价比甜点卡；12 核 + 53 GB 内存适合 7B–14B 量化微调，但 300 GB/s 显存带宽偏低。'
+        },
+        {
+          id: 'a100-40',
+          name: 'A100 (40GB)',
+          category: 'GPU',
+          sub: 'A100-SXM4 · Ampere',
+          tierLabel: '付费可用',
+          tierType: 'paid',
+          ram: 83.5,
+          vram: 40,
+          bf16: 312,
+          lowPrec: 624,
+          lowPrecTag: 'INT8',
+          bw: 1555,
+          cuRate: 6.90,
+          histLowRate: 5.35,
+          refRate: '年中 ~5.35 → 11 月底 ~6.90 CU/h',
+          vcpu: '12 核',
+          fp32: '19.5 TFLOPS',
+          fp4: '不支持',
+          fp8Detail: '不支持原生 FP8（仅支持 INT8 624 TOPS；加载 FP8 模型会反量化计算）',
+          desc: 'HBM2e 1,555 GB/s 高带宽训练主力，显存带宽为 L4 的 5 倍以上。'
+        },
+        {
+          id: 'a100-80',
+          name: 'A100 (80GB)',
+          category: 'GPU',
+          sub: 'A100-SXM4 · Ampere',
+          tierLabel: '付费可用',
+          tierType: 'paid',
+          ram: 167,
+          vram: 80,
+          bf16: 312,
+          lowPrec: 624,
+          lowPrecTag: 'INT8',
+          bw: 2039,
+          cuRate: 8.90,
+          histLowRate: 6.77,
+          refRate: '涨价前 ~6.77 → 11 月 ~8.88–8.96 CU/h',
+          vcpu: '12 核',
+          fp32: '19.5 TFLOPS',
+          fp4: '不支持',
+          fp8Detail: '不支持原生 FP8（仅支持 INT8 624 TOPS）',
+          desc: '显存与内存翻倍，带宽提升至 2,039 GB/s，适合长上下文与大 Batch 训练。'
+        },
+        {
+          id: 'g4-gpu',
+          name: 'G4 GPU',
+          category: 'GPU',
+          sub: 'RTX PRO 6000 Server · Blackwell',
+          tierLabel: '付费 · 紧俏',
+          tierType: 'tight',
+          ram: 176,
+          vram: 96,
+          bf16: 462,
+          lowPrec: 925,
+          lowPrecTag: 'FP8*',
+          bw: 1597,
+          cuRate: 10.05,
+          histLowRate: 8.71,
+          refRate: '年中 ~8.71–8.90 → 11 月底 ~10.05 CU/h',
+          vcpu: '48 核 · g4-standard-48',
+          fp32: '115 TFLOPS',
+          fp4: '1,850 TFLOPS 稠密',
+          fp8Detail: '原生 FP8（服务器版）：FP16 累加 ~925 TFLOPS，FP32 累加折半至 ~462 TFLOPS',
+          desc: '正式付费 AI Pro/Pro 已开放但高峰紧俏易连不上；单卡最大 96 GB 显存 + 48 核 + 原生 FP4。'
+        },
+        {
+          id: 'h100-gpu',
+          name: 'H100 GPU',
+          category: 'GPU',
+          sub: 'H100 80GB SXM · Hopper',
+          tierLabel: '仅限 Ultra / Pro+',
+          tierType: 'proplus',
+          ram: 167,
+          vram: 80,
+          bf16: 989.5,
+          lowPrec: 1979,
+          lowPrecTag: 'FP8',
+          bw: 3350,
+          cuRate: 18.00,
+          histLowRate: 16.50,
+          refRate: '~16.5–20.0 CU/h',
+          vcpu: '高配多核',
+          fp32: '67 TFLOPS',
+          fp4: '不支持',
+          fp8Detail: '全速原生 FP8：FP16 与 FP32 累加均为 1,979 TFLOPS 稠密（Colab 唯一全速 FP32 累加 FP8 卡）',
+          desc: '3,350 GB/s HBM3 顶级带宽与全速 FP8 训练吞吐，仅限 Google AI Ultra 或 Colab Pro+。'
+        },
+        {
+          id: 'tpu-v5e',
+          name: 'TPU v5e-1',
+          category: 'TPU',
+          sub: 'Cloud TPU v5e · 单芯片',
+          tierLabel: '免费/付费',
+          tierType: 'free',
+          ram: 47,
+          vram: 16,
+          bf16: 197,
+          lowPrec: 393,
+          lowPrecTag: 'INT8',
+          bw: 819,
+          cuRate: 2.90,
+          histLowRate: 2.70,
+          refRate: '~2.70–3.10 CU/h',
+          vcpu: '24 核',
+          fp32: '—',
+          fp4: '不支持',
+          fp8Detail: '不支持原生 FP8（MXU 仅原生加速 BF16 197 TFLOPS 与 INT8 393 TOPS）',
+          desc: '免费可试 XLA 芯片，197 TFLOPS BF16 与 819 GB/s 带宽领先 L4，不支持原生 FP8 硬件加速。'
+        },
+        {
+          id: 'tpu-v6e',
+          name: 'TPU v6e-1',
+          category: 'TPU',
+          sub: 'Cloud TPU v6e Trillium · 单芯片',
+          tierLabel: '付费可用',
+          tierType: 'paid',
+          ram: 176,
+          vram: 32,
+          bf16: 918,
+          lowPrec: 1836,
+          lowPrecTag: 'INT8',
+          bw: 1638,
+          cuRate: 4.10,
+          histLowRate: 3.80,
+          refRate: '~3.80–4.40 CU/h',
+          vcpu: '44 核',
+          fp32: '—',
+          fp4: '不支持',
+          fp8Detail: '不支持原生 FP8（原生加速 BF16 918 TFLOPS 与 INT8 1,836 TOPS；可用 HBM 31.25 GiB）',
+          desc: '算力性价比之王：918 TFLOPS BF16 稠密算力逼近 H100，但费率仅约四分之一，适配 JAX 与 PyTorch/XLA。'
+        }
+      ];
+
+      /* 全局进度条最大基准值（筛选后保持视觉比例尺恒定） */
+      const MAX_RAM = Math.max(...RUNTIMES.map((r) => r.ram));
+      const MAX_VRAM = Math.max(...RUNTIMES.map((r) => r.vram));
+      const MAX_BF16 = Math.max(...RUNTIMES.map((r) => r.bf16));
+      const MAX_LOWPREC = Math.max(...RUNTIMES.map((r) => r.lowPrec));
+      const MAX_BW = Math.max(...RUNTIMES.map((r) => r.bw));
+      const MAX_EFF = Math.max(...RUNTIMES.map((r) => (r.bf16 > 0 ? r.bf16 / r.cuRate : 0)));
+
+      /* =======================================================================
+         2. 应用交互状态
+         ======================================================================= */
+      const state = {
+        cuBudget: 200,
+        activePlanId: 'ai-pro',     // 默认选中 Google AI Pro (200 CU)
+        isPremium: false,           // 当前预算档位是否解锁 Ultra / Pro+（H100 与后台运行）
+        volatilityId: 'up15',       // 默认按 11 月底实测 +15% 上浮预留
+        category: 'ALL',            // 'ALL' | 'CPU' | 'GPU' | 'TPU'
+        tierFilter: 'all',          // 'all' | 'current' | 'free'
+        metricKey: 'bf16',          // 'bf16' | 'lowprec' | 'bw' | 'eff'
+        sortKey: null,              // null | 'ram' | 'vram' | 'metric' | 'cuRate' | 'hours'
+        sortDir: 'desc',            // 'desc' | 'asc'
+        expandedIds: new Set(),     // 展开详情的机型 ID 集合
+        refsOpen: false             // 底部参考资料默认折叠
+      };
+
+      /* =======================================================================
+         3. 格式化与工具函数
+         ======================================================================= */
+      function formatNum(val, decimals = 0) {
+        return Number(val).toLocaleString('en-US', {
+          minimumFractionDigits: decimals,
+          maximumFractionDigits: decimals
+        });
+      }
+
+      function formatHoursVal(hours) {
+        if (!Number.isFinite(hours) || hours <= 0) return '—';
+        if (hours >= 100) {
+          return Math.round(hours).toLocaleString('en-US');
+        }
+        return hours.toFixed(1);
+      }
+
+      function formatHours(hours) {
+        const str = formatHoursVal(hours);
+        return str === '—' ? '—' : `${str} h`;
+      }
+
+      function getActiveVol() {
+        return VOLATILITY_OPTIONS.find((opt) => opt.id === state.volatilityId) || VOLATILITY_OPTIONS[1];
+      }
+
+      function getVolCalc(cuRate) {
+        const vol = getActiveVol();
+        const minRate = cuRate * (1 - vol.low);
+        const maxRate = cuRate * (1 + vol.high);
+        const baseHours = state.cuBudget / cuRate;
+        const minHours = state.cuBudget / maxRate; // 上浮后保守时长
+        const maxHours = state.cuBudget / minRate; // 回落参考时长
+        return { vol, minRate, maxRate, baseHours, minHours, maxHours };
+      }
+
+      function getMetricInfo(r, metricKey) {
+        if (metricKey === 'bf16') {
+          if (r.bf16 <= 0) {
+            return { value: 0, pct: 0, html: '<span class="bar-val bar-val--muted">—</span>' };
+          }
+          const numStr = formatNum(r.bf16, r.bf16 % 1 !== 0 ? 1 : 0);
+          return {
+            value: r.bf16,
+            pct: Math.min(100, (r.bf16 / MAX_BF16) * 100),
+            html: `<span class="bar-val tabular-nums">${numStr}<span class="bar-unit">TF</span></span>`
+          };
+        }
+
+        if (metricKey === 'lowprec') {
+          if (r.lowPrec <= 0) {
+            return { value: 0, pct: 0, html: '<span class="bar-val bar-val--muted">—</span>' };
+          }
+          const numStr = formatNum(r.lowPrec, r.lowPrec % 1 !== 0 ? 1 : 0);
+          return {
+            value: r.lowPrec,
+            pct: Math.min(100, (r.lowPrec / MAX_LOWPREC) * 100),
+            html: `<span class="bar-val tabular-nums">${numStr}<span class="bar-unit">${r.lowPrecTag}</span></span>`
+          };
+        }
+
+        if (metricKey === 'bw') {
+          if (r.bw <= 0) {
+            return { value: 0, pct: 0, html: '<span class="bar-val bar-val--muted">—</span>' };
+          }
+          return {
+            value: r.bw,
+            pct: Math.min(100, (r.bw / MAX_BW) * 100),
+            html: `<span class="bar-val tabular-nums">${formatNum(r.bw, 0)}<span class="bar-unit">GB/s</span></span>`
+          };
+        }
+
+        // eff: 每 CU 获得的 BF16 算力性价比
+        if (r.bf16 <= 0) {
+          return { value: 0, pct: 0, html: '<span class="bar-val bar-val--muted">—</span>' };
+        }
+        const eff = r.bf16 / r.cuRate;
+        return {
+          value: eff,
+          pct: Math.min(100, (eff / MAX_EFF) * 100),
+          html: `<span class="bar-val tabular-nums">${eff.toFixed(1)}<span class="bar-unit">TF/CU</span></span>`
+        };
+      }
+
+      function updateSliderFill() {
+        const slider = document.getElementById('cuSlider');
+        if (!slider) return;
+        const min = Number(slider.min);
+        const max = Number(slider.max);
+        const val = Number(slider.value);
+        const pct = ((val - min) / (max - min)) * 100;
+        slider.style.background = `linear-gradient(to right, #0F172A 0%, #0F172A ${pct}%, #D5DCE4 ${pct}%, #D5DCE4 100%)`;
+      }
+
+      /* =======================================================================
+         4. 渲染预算卡片、Google AI 4 档单行按钮与计费波动幅度
+         ======================================================================= */
+      function renderBudgetCard() {
+        const cuDisplay = document.getElementById('cuDisplay');
+        const planNoteDisplay = document.getElementById('planNoteDisplay');
+        const privilegeBadge = document.getElementById('privilegeBadge');
+        const privilegeText = document.getElementById('privilegeText');
+        const slider = document.getElementById('cuSlider');
+
+        cuDisplay.textContent = `${formatNum(state.cuBudget)} CU`;
+        slider.value = String(state.cuBudget);
+        updateSliderFill();
+
+        const activePlan = ALL_PLANS.find((p) => p.id === state.activePlanId);
+        if (activePlan) {
+          planNoteDisplay.textContent = activePlan.note;
+        } else {
+          const estUsd = (state.cuBudget * 0.1).toFixed(2);
+          planNoteDisplay.textContent = `自定义预算 · 按标准单价约 $${estUsd}`;
+        }
+
+        if (state.isPremium) {
+          privilegeBadge.className = 'privilege-badge privilege-badge--premium';
+          privilegeText.textContent = activePlan
+            ? '优先队列 · 解锁 H100 与 24h 后台运行'
+            : '参考权限：优先队列 · 解锁 H100 与 24h 后台运行';
+        } else {
+          privilegeBadge.className = 'privilege-badge privilege-badge--standard';
+          privilegeText.textContent = activePlan
+            ? '标准付费队列 · 含 A100/G4，不含 H100 与后台运行'
+            : '参考权限：标准付费队列 · 含 A100/G4，不含 H100 与后台运行';
+        }
+
+        // 渲染 4 档 Google AI 主按钮
+        const presetGrid = document.getElementById('presetGrid');
+        presetGrid.innerHTML = PLAN_PRESETS.map((plan) => {
+          const isActive = state.activePlanId === plan.id;
+          return `
+            <button
+              type="button"
+              class="preset-btn ${isActive ? 'is-active' : ''}"
+              data-plan-id="${plan.id}"
+              aria-pressed="${isActive}"
+            >
+              ${plan.label}
+            </button>
+          `;
+        }).join('');
+
+        presetGrid.querySelectorAll('.preset-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-plan-id');
+            const matched = PLAN_PRESETS.find((p) => p.id === id);
+            if (!matched) return;
+
+            state.activePlanId = matched.id;
+            state.cuBudget = matched.cu;
+            state.isPremium = matched.premium;
+
+            renderBudgetCard();
+            renderCategoryPills();
+            renderTable();
+          });
+        });
+
+        // 同步独立套餐次级链接的高亮态
+        document.querySelectorAll('.indie-link-btn').forEach((btn) => {
+          const id = btn.getAttribute('data-indie-id');
+          btn.classList.toggle('is-active', state.activePlanId === id);
+        });
+      }
+
+      function renderVolatilityBar() {
+        const coeffBadge = document.getElementById('volCoeffBadge');
+        const descText = document.getElementById('volDescText');
+        const controls = document.getElementById('volControls');
+
+        const activeVol = getActiveVol();
+        coeffBadge.textContent = activeVol.coeff;
+        descText.textContent = activeVol.desc;
+
+        controls.innerHTML = VOLATILITY_OPTIONS.map((opt) => {
+          const isActive = state.volatilityId === opt.id;
+          return `
+            <button
+              type="button"
+              class="vol-btn ${isActive ? 'is-active' : ''}"
+              data-vol-id="${opt.id}"
+              aria-pressed="${isActive}"
+            >
+              ${opt.label}
+            </button>
+          `;
+        }).join('');
+
+        controls.querySelectorAll('.vol-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.volatilityId = btn.getAttribute('data-vol-id');
+            renderVolatilityBar();
+            if (state.expandedIds.size > 0) {
+              renderTable();
+            } else {
+              updateRatesAndHoursInPlace();
+            }
+          });
+        });
+      }
+
+      /* =======================================================================
+         5. 权限筛选、类别统计与排序
+         ======================================================================= */
+      function matchesTierFilter(r) {
+        if (state.tierFilter === 'free') {
+          return r.tierType === 'free';
+        }
+        if (state.tierFilter === 'current') {
+          if (r.tierType === 'proplus') {
+            return state.isPremium;
+          }
+          return true;
+        }
+        return true;
+      }
+
+      function renderCategoryPills() {
+        const container = document.getElementById('categoryPills');
+        const tierMatched = RUNTIMES.filter(matchesTierFilter);
+
+        const counts = {
+          ALL: tierMatched.length,
+          CPU: tierMatched.filter((r) => r.category === 'CPU').length,
+          GPU: tierMatched.filter((r) => r.category === 'GPU').length,
+          TPU: tierMatched.filter((r) => r.category === 'TPU').length
+        };
+
+        const defs = [
+          { key: 'ALL', label: `全部 (${counts.ALL})` },
+          { key: 'CPU', label: `CPU (${counts.CPU})` },
+          { key: 'GPU', label: `GPU (${counts.GPU})` },
+          { key: 'TPU', label: `TPU (${counts.TPU})` }
+        ];
+
+        container.innerHTML = defs.map((d) => {
+          const isActive = state.category === d.key;
+          return `
+            <button
+              type="button"
+              class="cat-pill ${isActive ? 'is-active' : ''}"
+              data-cat="${d.key}"
+              aria-pressed="${isActive}"
+            >
+              ${d.label}
+            </button>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.cat-pill').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.category = btn.getAttribute('data-cat');
+            renderCategoryPills();
+            renderTable();
+          });
+        });
+      }
+
+      function getFilteredAndSortedRuntimes() {
+        let list = RUNTIMES.filter((r) => {
+          if (!matchesTierFilter(r)) return false;
+          if (state.category !== 'ALL' && r.category !== state.category) return false;
+          return true;
+        });
+
+        if (state.sortKey) {
+          const dir = state.sortDir === 'asc' ? 1 : -1;
+          list = [...list].sort((a, b) => {
+            let va = 0;
+            let vb = 0;
+            if (state.sortKey === 'ram') {
+              va = a.ram;
+              vb = b.ram;
+            } else if (state.sortKey === 'vram') {
+              va = a.vram;
+              vb = b.vram;
+            } else if (state.sortKey === 'metric') {
+              va = getMetricInfo(a, state.metricKey).value;
+              vb = getMetricInfo(b, state.metricKey).value;
+            } else if (state.sortKey === 'cuRate') {
+              va = a.cuRate;
+              vb = b.cuRate;
+            } else if (state.sortKey === 'hours') {
+              va = state.cuBudget / a.cuRate;
+              vb = state.cuBudget / b.cuRate;
+            }
+            if (va === vb) return 0;
+            return (va - vb) * dir;
+          });
+        }
+
+        return list;
+      }
+
+      function renderSortIndicators() {
+        const neutralSvg = `
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 6l3-3 3 3"></path>
+            <path d="M5 10l3 3 3-3"></path>
+          </svg>
+        `;
+        const ascSvg = `
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 9.5L8 6l3.5 3.5"></path>
+          </svg>
+        `;
+        const descSvg = `
+          <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4.5 6.5L8 10l3.5-3.5"></path>
+          </svg>
+        `;
+
+        document.querySelectorAll('.sortable-th').forEach((th) => {
+          const key = th.getAttribute('data-sort-key');
+          const iconSlot = th.querySelector('.sort-icon');
+          const isSorted = state.sortKey === key;
+          th.classList.toggle('is-sorted', isSorted);
+          if (iconSlot) {
+            iconSlot.innerHTML = isSorted
+              ? (state.sortDir === 'asc' ? ascSvg : descSvg)
+              : neutralSvg;
+          }
+        });
+      }
+
+      /* =======================================================================
+         6. 单元格与详情抽屉渲染
+         ======================================================================= */
+      function renderRateCellHtml(r) {
+        const { vol, minRate, maxRate } = getVolCalc(r.cuRate);
+        if (vol.low === 0 && vol.high === 0) {
+          return `<span class="rate-val tabular-nums">${r.cuRate.toFixed(2)}</span>`;
+        }
+        if (vol.low === 0) {
+          return `
+            <div class="rate-cell-wrap tabular-nums">
+              <span class="rate-val">${r.cuRate.toFixed(2)}</span>
+              <span class="rate-range">上浮至 ${maxRate.toFixed(2)}</span>
+            </div>
+          `;
+        }
+        return `
+          <div class="rate-cell-wrap tabular-nums">
+            <span class="rate-val">${r.cuRate.toFixed(2)}</span>
+            <span class="rate-range">${minRate.toFixed(2)}–${maxRate.toFixed(2)}</span>
+          </div>
+        `;
+      }
+
+      function renderHoursCellHtml(r) {
+        const { vol, baseHours, minHours, maxHours } = getVolCalc(r.cuRate);
+        const isLocked = r.tierType === 'proplus' && !state.isPremium;
+        let mainText = formatHours(baseHours);
+        let subText = '';
+
+        if (vol.low === 0 && vol.high > 0) {
+          mainText = `${formatHoursVal(minHours)}–${formatHoursVal(baseHours)} h`;
+          subText = `基准 ${formatHours(baseHours)}`;
+        } else if (vol.low > 0 && vol.high > 0) {
+          mainText = `${formatHoursVal(minHours)}–${formatHoursVal(maxHours)} h`;
+          subText = `基准 ${formatHours(baseHours)}`;
+        }
+
+        if (isLocked) {
+          return `
+            <div class="hours-cell-wrap tabular-nums">
+              <span class="hours-locked" title="当前档位未解锁 H100（需 Google AI Ultra 或 Colab Pro+），时长仅供换算参考">
+                <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                </svg>
+                <span>${mainText}</span>
+              </span>
+              <span class="hours-base-sub">${subText ? `${subText} · 需 Ultra` : '需 Ultra / Pro+'}</span>
+            </div>
+          `;
+        }
+
+        return `
+          <div class="hours-cell-wrap tabular-nums">
+            <span class="hours-val">${mainText}</span>
+            ${subText ? `<span class="hours-base-sub">${subText}</span>` : ''}
+          </div>
+        `;
+      }
+
+      function renderDetailDrawer(r) {
+        const bf16Text = r.bf16 > 0
+          ? `${formatNum(r.bf16, r.bf16 % 1 !== 0 ? 1 : 0)} TFLOPS`
+          : '—';
+        const bwText = r.bw > 0 ? `${formatNum(r.bw, 0)} GB/s` : '—';
+        const effText = r.bf16 > 0 ? `${(r.bf16 / r.cuRate).toFixed(1)} TF / CU` : '—';
+        const isLocked = r.tierType === 'proplus' && !state.isPremium;
+        const { vol, minRate, maxRate, baseHours, minHours, maxHours } = getVolCalc(r.cuRate);
+        const histHours = state.cuBudget / r.histLowRate;
+
+        let volCardsHtml = '';
+        if (vol.low === 0 && vol.high > 0) {
+          volCardsHtml = `
+            <div class="drawer-vol-item">
+              <span class="drawer-vol-label">上浮保守 · ${maxRate.toFixed(2)} CU/h</span>
+              <span class="drawer-vol-val">${formatHours(minHours)}</span>
+            </div>
+            <div class="drawer-vol-item">
+              <span class="drawer-vol-label">11 月基准 · ${r.cuRate.toFixed(2)} CU/h</span>
+              <span class="drawer-vol-val">${formatHours(baseHours)}</span>
+            </div>
+            <div class="drawer-vol-item">
+              <span class="drawer-vol-label">历史低位 · ${r.histLowRate.toFixed(2)} CU/h</span>
+              <span class="drawer-vol-val">${formatHours(histHours)}</span>
+            </div>
+          `;
+        } else if (vol.low > 0 && vol.high > 0) {
+          volCardsHtml = `
+            <div class="drawer-vol-item">
+              <span class="drawer-vol-label">上浮保守 · ${maxRate.toFixed(2)} CU/h</span>
+              <span class="drawer-vol-val">${formatHours(minHours)}</span>
+            </div>
+            <div class="drawer-vol-item">
+              <span class="drawer-vol-label">11 月基准 · ${r.cuRate.toFixed(2)} CU/h</span>
+              <span class="drawer-vol-val">${formatHours(baseHours)}</span>
+            </div>
+            <div class="drawer-vol-item">
+              <span class="drawer-vol-label">回落参考 · ${minRate.toFixed(2)} CU/h</span>
+              <span class="drawer-vol-val">${formatHours(maxHours)}</span>
+            </div>
+          `;
+        } else {
+          const up15Rate = r.cuRate * 1.15;
+          volCardsHtml = `
+            <div class="drawer-vol-item">
+              <span class="drawer-vol-label">若再涨 15% · ${up15Rate.toFixed(2)} CU/h</span>
+              <span class="drawer-vol-val">${formatHours(state.cuBudget / up15Rate)}</span>
+            </div>
+            <div class="drawer-vol-item">
+              <span class="drawer-vol-label">11 月基准 · ${r.cuRate.toFixed(2)} CU/h</span>
+              <span class="drawer-vol-val">${formatHours(baseHours)}</span>
+            </div>
+            <div class="drawer-vol-item">
+              <span class="drawer-vol-label">历史低位 · ${r.histLowRate.toFixed(2)} CU/h</span>
+              <span class="drawer-vol-val">${formatHours(histHours)}</span>
+            </div>
+          `;
+        }
+
+        return `
+          <tr class="detail-row" data-detail-for="${r.id}">
+            <td colspan="7">
+              <div class="drawer-inner">
+                <div class="drawer-header">
+                  <div class="drawer-chip-wrap">
+                    <span class="drawer-chip-name">${r.name} · ${r.sub}</span>
+                    <span class="drawer-vcpu-pill">宿主机 ${r.vcpu}</span>
+                    <span class="drawer-vcpu-pill">社区实测轨迹 ${r.refRate}</span>
+                  </div>
+                  ${r.tierType === 'tight'
+                    ? '<span class="tier-badge tier-badge--tight">AI Pro / Pro 正式付费可用 · 高峰动态池紧俏</span>'
+                    : ''
+                  }
+                  ${isLocked
+                    ? '<span class="tier-badge tier-badge--proplus">需 Google AI Ultra 或 Colab Pro+ 解锁</span>'
+                    : ''
+                  }
+                </div>
+
+                <div class="drawer-grid">
+                  <div class="drawer-stat">
+                    <div class="drawer-stat-label">FP32 稠密</div>
+                    <div class="drawer-stat-value tabular-nums ${r.fp32 === '—' ? 'drawer-stat-value--muted' : ''}">${r.fp32}</div>
+                  </div>
+                  <div class="drawer-stat">
+                    <div class="drawer-stat-label">BF16 / FP16 稠密</div>
+                    <div class="drawer-stat-value tabular-nums ${r.bf16 <= 0 ? 'drawer-stat-value--muted' : ''}">${bf16Text}</div>
+                  </div>
+                  <div class="drawer-stat">
+                    <div class="drawer-stat-label">FP4 稠密</div>
+                    <div class="drawer-stat-value tabular-nums ${r.fp4.includes('TFLOPS') ? 'drawer-stat-value--accent' : 'drawer-stat-value--muted'}">${r.fp4}</div>
+                  </div>
+                  <div class="drawer-stat">
+                    <div class="drawer-stat-label">显存 / HBM 带宽</div>
+                    <div class="drawer-stat-value tabular-nums ${r.bw <= 0 ? 'drawer-stat-value--muted' : ''}">${bwText}</div>
+                  </div>
+                  <div class="drawer-stat">
+                    <div class="drawer-stat-label">每 CU 算力性价比</div>
+                    <div class="drawer-stat-value tabular-nums ${r.bf16 <= 0 ? 'drawer-stat-value--muted' : ''}">${effText}</div>
+                  </div>
+                </div>
+
+                <div class="drawer-notes">
+                  <div class="drawer-note-box">
+                    <strong>FP8 硬件与累加精度：</strong>${r.fp8Detail}
+                  </div>
+                  <div class="drawer-note-box">
+                    <strong>定位与场景建议：</strong>${r.desc}
+                  </div>
+                </div>
+
+                <div class="drawer-vol-box">
+                  <div class="drawer-vol-header">
+                    <strong>当前预算 ${formatNum(state.cuBudget)} CU 可用时长估算</strong>
+                    <span>预留模式：${vol.label}</span>
+                  </div>
+                  <div class="drawer-vol-grid tabular-nums">
+                    ${volCardsHtml}
+                  </div>
+                </div>
+              </div>
+            </td>
+          </tr>
+        `;
+      }
+
+      /* =======================================================================
+         7. 完整表格渲染与原地平滑更新
+         ======================================================================= */
+      function renderTable() {
+        const tbody = document.getElementById('runtimeTableBody');
+        const footerCount = document.getElementById('footerCount');
+        const metricThLabel = document.getElementById('metricThLabel');
+
+        if (metricThLabel) {
+          metricThLabel.textContent = METRIC_META[state.metricKey].label;
+        }
+        renderSortIndicators();
+
+        const rows = getFilteredAndSortedRuntimes();
+        footerCount.textContent = `显示 ${rows.length} / ${RUNTIMES.length} 种运行时`;
+
+        if (rows.length === 0) {
+          tbody.innerHTML = `
+            <tr>
+              <td colspan="7" class="empty-cell">当前筛选条件下暂无匹配的运行时机型</td>
+            </tr>
+          `;
+          return;
+        }
+
+        const htmlParts = [];
+        rows.forEach((r) => {
+          const isExpanded = state.expandedIds.has(r.id);
+          const ramPct = Math.min(100, (r.ram / MAX_RAM) * 100);
+          const vramPct = r.vram > 0 ? Math.min(100, (r.vram / MAX_VRAM) * 100) : 0;
+          const metric = getMetricInfo(r, state.metricKey);
+          const ramStr = `${formatNum(r.ram, r.ram % 1 !== 0 ? 1 : 0)} GB`;
+          const vramHtml = r.vram > 0
+            ? `<span class="bar-val tabular-nums">${formatNum(r.vram, 0)} GB</span>`
+            : '<span class="bar-val bar-val--muted">—</span>';
+
+          htmlParts.push(`
+            <tr
+              class="runtime-row ${isExpanded ? 'is-expanded' : ''}"
+              data-id="${r.id}"
+              tabindex="0"
+              aria-expanded="${isExpanded}"
+            >
+              <!-- 列 1：运行时机型 -->
+              <td>
+                <div class="name-cell">
+                  <svg class="row-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                  </svg>
+                  <div class="name-text-wrap">
+                    <div class="runtime-name">${r.name}</div>
+                    <div class="runtime-sub">${r.sub}</div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- 列 2：订阅层级 -->
+              <td>
+                <span class="tier-badge tier-badge--${r.tierType}">${r.tierLabel}</span>
+              </td>
+
+              <!-- 列 3：系统内存（左） -->
+              <td>
+                <div class="bar-cell">
+                  <span class="bar-val tabular-nums">${ramStr}</span>
+                  <div class="bar-track bar-track--mem">
+                    <div class="bar-fill bar-fill--ram" style="width: ${ramPct.toFixed(1)}%"></div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- 列 4：显存/HBM（右） -->
+              <td>
+                <div class="bar-cell">
+                  ${vramHtml}
+                  <div class="bar-track bar-track--mem">
+                    <div class="bar-fill bar-fill--vram" style="width: ${vramPct.toFixed(1)}%"></div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- 列 5：动态算力指标 -->
+              <td class="metric-cell">
+                <div class="bar-cell">
+                  <span class="metric-val-slot">${metric.html}</span>
+                  <div class="bar-track bar-track--metric">
+                    <div class="bar-fill bar-fill--metric" style="width: ${metric.pct.toFixed(1)}%"></div>
+                  </div>
+                </div>
+              </td>
+
+              <!-- 列 6：CU/小时 -->
+              <td class="rate-cell td-right">
+                ${renderRateCellHtml(r)}
+              </td>
+
+              <!-- 列 7：预计可用 -->
+              <td class="hours-cell td-right">
+                ${renderHoursCellHtml(r)}
+              </td>
+            </tr>
+          `);
+
+          if (isExpanded) {
+            htmlParts.push(renderDetailDrawer(r));
+          }
+        });
+
+        tbody.innerHTML = htmlParts.join('');
+
+        // 绑定行展开/收起交互
+        tbody.querySelectorAll('.runtime-row').forEach((tr) => {
+          const toggleRow = () => {
+            const id = tr.getAttribute('data-id');
+            if (state.expandedIds.has(id)) {
+              state.expandedIds.delete(id);
+            } else {
+              state.expandedIds.add(id);
+            }
+            renderTable();
+          };
+
+          tr.addEventListener('click', toggleRow);
+          tr.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              toggleRow();
+            }
+          });
+        });
+      }
+
+      function updateRatesAndHoursInPlace() {
+        document.querySelectorAll('.runtime-row').forEach((tr) => {
+          const id = tr.getAttribute('data-id');
+          const r = RUNTIMES.find((item) => item.id === id);
+          if (!r) return;
+
+          const rateCell = tr.querySelector('.rate-cell');
+          if (rateCell) {
+            rateCell.innerHTML = renderRateCellHtml(r);
+          }
+
+          const hoursCell = tr.querySelector('.hours-cell');
+          if (hoursCell) {
+            hoursCell.innerHTML = renderHoursCellHtml(r);
+          }
+        });
+      }
+
+      function updateMetricColumnInPlace() {
+        const metricThLabel = document.getElementById('metricThLabel');
+        if (metricThLabel) {
+          metricThLabel.textContent = METRIC_META[state.metricKey].label;
+        }
+
+        document.querySelectorAll('.runtime-row').forEach((tr) => {
+          const id = tr.getAttribute('data-id');
+          const r = RUNTIMES.find((item) => item.id === id);
+          if (!r) return;
+
+          const metric = getMetricInfo(r, state.metricKey);
+          const valSlot = tr.querySelector('.metric-val-slot');
+          const fillBar = tr.querySelector('.bar-fill--metric');
+          if (valSlot) {
+            valSlot.innerHTML = metric.html;
+          }
+          if (fillBar) {
+            fillBar.style.width = `${metric.pct.toFixed(1)}%`;
+          }
+        });
+      }
+
+      /* =======================================================================
+         8. 底部参考资料折叠交互与全局事件绑定
+         ======================================================================= */
+      function bindEvents() {
+        // 独立 Colab 套餐次级参考链接
+        document.querySelectorAll('.indie-link-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const id = btn.getAttribute('data-indie-id');
+            const matched = INDIE_PLANS.find((p) => p.id === id);
+            if (!matched) return;
+
+            state.activePlanId = matched.id;
+            state.cuBudget = matched.cu;
+            state.isPremium = matched.premium;
+
+            renderBudgetCard();
+            renderCategoryPills();
+            renderTable();
+          });
+        });
+
+        // CU 预算滑块实时联动
+        const slider = document.getElementById('cuSlider');
+        slider.addEventListener('input', (e) => {
+          const val = Number(e.target.value);
+          state.cuBudget = val;
+
+          const matched = ALL_PLANS.find((p) => p.cu === val);
+          if (matched) {
+            state.activePlanId = matched.id;
+            state.isPremium = matched.premium;
+          } else {
+            state.activePlanId = null;
+          }
+
+          renderBudgetCard();
+          if (state.tierFilter === 'current' || state.sortKey === 'hours' || state.expandedIds.size > 0) {
+            renderCategoryPills();
+            renderTable();
+          } else {
+            updateRatesAndHoursInPlace();
+          }
+        });
+
+        // 订阅权限筛选下拉
+        const tierSelect = document.getElementById('tierFilterSelect');
+        tierSelect.addEventListener('change', (e) => {
+          state.tierFilter = e.target.value;
+          renderCategoryPills();
+          renderTable();
+        });
+
+        // 算力指标列下拉切换（原地平滑动画或排序重绘）
+        const metricSelect = document.getElementById('metricSelect');
+        metricSelect.addEventListener('change', (e) => {
+          state.metricKey = e.target.value;
+          if (state.sortKey === 'metric') {
+            renderTable();
+          } else {
+            updateMetricColumnInPlace();
+          }
+        });
+
+        // 表头点击排序
+        document.querySelectorAll('.sortable-th').forEach((th) => {
+          th.addEventListener('click', () => {
+            const key = th.getAttribute('data-sort-key');
+            if (state.sortKey === key) {
+              state.sortDir = state.sortDir === 'desc' ? 'asc' : 'desc';
+            } else {
+              state.sortKey = key;
+              state.sortDir = 'desc';
+            }
+            renderTable();
+          });
+        });
+
+        // 底部参考资料折叠按钮
+        const refCard = document.getElementById('refCard');
+        const refToggleBtn = document.getElementById('refToggleBtn');
+        refToggleBtn.addEventListener('click', () => {
+          state.refsOpen = !state.refsOpen;
+          refCard.classList.toggle('is-open', state.refsOpen);
+          refToggleBtn.setAttribute('aria-expanded', String(state.refsOpen));
+        });
+      }
+
+      /* 初始化入口 */
+      function init() {
+        try {
+          bindEvents();
+          renderBudgetCard();
+          renderVolatilityBar();
+          renderCategoryPills();
+          renderTable();
+        } catch (err) {
+          console.error('初始化 Google Colab 仪表盘失败:', err);
+        }
+      }
+
+      document.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
