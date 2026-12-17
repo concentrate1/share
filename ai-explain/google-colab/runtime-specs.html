@@ -508,6 +508,7 @@
 
     .spec-table {
       width: 100%;
+      min-width: 860px;
       border-collapse: collapse;
       table-layout: fixed;
     }
@@ -888,7 +889,7 @@
 
     .drawer-grid {
       display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
       margin-bottom: 10px;
     }
@@ -1196,9 +1197,6 @@
        响应式适配
        ========================================================================= */
     @media (max-width: 760px) {
-      .spec-table {
-        min-width: 740px;
-      }
       .ref-list {
         grid-template-columns: 1fr;
       }
@@ -1251,7 +1249,7 @@
       <div class="budget-top">
         <div>
           <h2 class="budget-title">计算单元 (CU) 预算</h2>
-          <p class="budget-formula">预计可用时长 = 预算 ÷ 实测基准费率（支持叠加动态上浮预留）</p>
+          <p class="budget-formula">累计时长 = CU 预算 ÷ 参考费率，单次会话另有限制</p>
         </div>
 
         <div class="budget-summary">
@@ -1261,7 +1259,7 @@
           </div>
           <div id="privilegeBadge" class="privilege-badge privilege-badge--standard">
             <span class="privilege-dot" aria-hidden="true"></span>
-            <span id="privilegeText">标准付费队列 · 含 A100/G4，不含 H100 与后台运行</span>
+            <span id="privilegeText">标准套餐估算 · 默认不含 H100</span>
           </div>
         </div>
       </div>
@@ -1301,7 +1299,7 @@
             <span class="vol-title">计费波动预留</span>
             <span id="volCoeffBadge" class="vol-coeff tabular-nums">×1.00 ~ ×1.15</span>
           </div>
-          <span id="volDescText" class="vol-desc">以 2026 年 11 月底实测为基准，向上预留 15% 继续上浮空间</span>
+          <span id="volDescText" class="vol-desc">按样本费率至上浮 15% 估算累计时长</span>
         </div>
         <div id="volControls" class="vol-controls" role="group" aria-label="选择计费波动预留">
           <!-- JS 动态渲染 3 档无括号预留按钮 -->
@@ -1321,8 +1319,8 @@
             <span>权限</span>
             <select id="tierFilterSelect" class="m3-select" aria-label="按订阅权限筛选">
               <option value="all">全部层级</option>
-              <option value="current">当前套餐可用</option>
-              <option value="free">仅免费可用</option>
+              <option value="current">按套餐估算</option>
+              <option value="free">免费层参考</option>
             </select>
           </label>
 
@@ -1330,9 +1328,11 @@
             <span>算力列</span>
             <select id="metricSelect" class="m3-select" aria-label="切换算力指标列">
               <option value="bf16">BF16 稠密</option>
-              <option value="lowprec">FP8 / INT8</option>
+              <option value="fp16">FP16 稠密</option>
+              <option value="fp8">FP8 稠密</option>
+              <option value="int8">INT8 稠密</option>
               <option value="bw">显存带宽</option>
-              <option value="eff">每 CU 性价比</option>
+              <option value="eff">BF16 / CU</option>
             </select>
           </label>
         </div>
@@ -1370,7 +1370,7 @@
               </th>
               <th class="sortable-th" data-sort-key="hours">
                 <span class="th-inner">
-                  <span>预计可用</span>
+                  <span>累计时长</span>
                   <span class="sort-icon" aria-hidden="true"></span>
                 </span>
               </th>
@@ -1384,7 +1384,7 @@
 
       <footer class="table-footer">
         <span id="footerCount">显示 10 / 10 种运行时</span>
-        <span>CU 90 天滚动有效（先进先出）· 实际消耗以 Colab 实时面板为准</span>
+        <span>费率样本来自 2026 年 2 月和 11 月 · 实际消耗以 Colab 面板为准</span>
       </footer>
     </main>
 
@@ -1399,7 +1399,7 @@
       >
         <span class="ref-toggle-left">
           <span class="ref-toggle-title">参考资料与数据来源</span>
-          <span class="ref-count-pill">13 条官方与实测来源</span>
+          <span class="ref-count-pill">15 条官方与实测来源</span>
         </span>
         <svg class="ref-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <polyline points="6 9 12 15 18 9"></polyline>
@@ -1421,35 +1421,49 @@
                     <span>Google One · Google AI 订阅套餐官方页</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">AI Plus (50 CU) / AI Pro (200 CU) / AI Ultra 权益总览</p>
+                  <p class="ref-desc">Plus、Pro、Ultra 5x、Ultra 20x 每月分别为 50、200、1,000、2,000 CU</p>
                 </li>
                 <li class="ref-item">
                   <a class="ref-link" href="https://support.google.com/googleone/answer/16286513" target="_blank" rel="noopener noreferrer">
                     <span>Google One 帮助中心 · AI Ultra 5x / 20x 额度说明</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">确认 Ultra 5x (1,000 CU) 与 Ultra 20x (2,000 CU) 档位差异</p>
+                  <p class="ref-desc">Ultra 各档权益与适用条件</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://localaipicks.com/colab-gpus" target="_blank" rel="noopener noreferrer">
+                    <span>Local AI Picks · Colab 单会话实测</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">2026 年 11 月 24–25 日 GPU 与 TPU 的配置、内存和费率样本</p>
                 </li>
                 <li class="ref-item">
                   <a class="ref-link" href="https://research.google.com/colaboratory/faq.html" target="_blank" rel="noopener noreferrer">
                     <span>Google Colab 官方 FAQ · 动态限额与合并扣费规则</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">计算单元 90 天滚动有效、先进先出及动态费率说明</p>
+                  <p class="ref-desc">资源供应、会话时长限制与多种订阅的 CU 合并规则</p>
                 </li>
                 <li class="ref-item">
                   <a class="ref-link" href="https://github.com/googlecolab/colabtools/issues/6076" target="_blank" rel="noopener noreferrer">
                     <span>GitHub googlecolab/colabtools Issue #6076</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">官方说明 H100 锁 Ultra/Pro+ 及向 Pro 开放 G4 权限</p>
+                  <p class="ref-desc">H100 与 G4 的访问权限变动记录</p>
                 </li>
                 <li class="ref-item">
                   <a class="ref-link" href="https://github.com/googlecolab/colabtools/issues/6194" target="_blank" rel="noopener noreferrer">
                     <span>GitHub googlecolab/colabtools Issue #6194</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">2026 年 10 月底至 11 月底社区记录的 A100 / L4 / G4 费率单边上浮实证</p>
+                  <p class="ref-desc">A100、L4 与 G4 费率波动的社区记录</p>
+                </li>
+                <li class="ref-item">
+                  <a class="ref-link" href="https://qiita.com/jin0g/items/8fbfb209ac4e9343c13f" target="_blank" rel="noopener noreferrer">
+                    <span>Qiita · Colab 机型与费率记录</span>
+                    <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                  </a>
+                  <p class="ref-desc">2026 年 2 月 CPU、高内存 CPU 和 H100 的配置与费率样本</p>
                 </li>
               </ul>
             </div>
@@ -1473,28 +1487,28 @@
                     <span>NVIDIA L4 (Ada Lovelace) 数据表</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">24 GB GDDR6、300 GB/s 带宽；FP8 支持 FP16 累加全速 / FP32 折半</p>
+                  <p class="ref-desc">24 GB GDDR6、300 GB/s 带宽；按 NVIDIA 标注的稀疏峰值折半，FP8 稠密为 242.5 TFLOPS</p>
                 </li>
                 <li class="ref-item">
-                  <a class="ref-link" href="https://www.nvidia.com/en-us/data-center/a100/" target="_blank" rel="noopener noreferrer">
+                  <a class="ref-link" href="https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf" target="_blank" rel="noopener noreferrer">
                     <span>NVIDIA A100 SXM4 (40GB / 80GB) 架构文档</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">HBM2e 1,555 / 2,039 GB/s、312 TFLOPS BF16 稠密、不支持原生 FP8</p>
+                  <p class="ref-desc">40 GB HBM2 与 80 GB HBM2e 分别为 1,555 和 2,039 GB/s、312 TFLOPS BF16 稠密、不支持原生 FP8</p>
                 </li>
                 <li class="ref-item">
-                  <a class="ref-link" href="https://cloud.google.com/compute/docs/accelerator-optimized-machines#g4-vms" target="_blank" rel="noopener noreferrer">
-                    <span>Google Cloud G4 实例与 RTX PRO 6000 Server 规格</span>
+                  <a class="ref-link" href="https://docs.cloud.google.com/compute/docs/gpus#tensor-core" target="_blank" rel="noopener noreferrer">
+                    <span>Google Cloud · GPU 稠密算力对照表</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">g4-standard-48（48 核 / 176 GB 内存 / 96 GB 显存 / Blackwell FP4）</p>
+                  <p class="ref-desc">G4、H100、A100、L4 和 T4 的单卡峰值</p>
                 </li>
                 <li class="ref-item">
                   <a class="ref-link" href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener noreferrer">
-                    <span>NVIDIA H100 80GB SXM (Hopper) 架构白皮书</span>
+                    <span>NVIDIA H100 80GB SXM (Hopper) 产品规格</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">3,350 GB/s HBM3、989.5 TFLOPS BF16 与全速 FP8（FP32 累加）</p>
+                  <p class="ref-desc">3,350 GB/s HBM3、989.5 TFLOPS BF16 与1,979 TFLOPS FP8</p>
                 </li>
               </ul>
             </div>
@@ -1511,27 +1525,28 @@
                     <span>Google Cloud TPU v5e 官方架构规格</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">单芯片 16 GB HBM、819 GB/s 带宽、197 TFLOPS BF16 / 393 TOPS INT8</p>
+                  <p class="ref-desc">单芯片 16 GiB HBM、819 GB/s 带宽、197 TFLOPS BF16 / 393 TOPS INT8</p>
                 </li>
                 <li class="ref-item">
                   <a class="ref-link" href="https://cloud.google.com/tpu/docs/v6e" target="_blank" rel="noopener noreferrer">
                     <span>Google Cloud TPU v6e (Trillium) 官方规格</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">单芯片 32 GB HBM、1,638 GB/s 带宽、918 TFLOPS BF16 稠密峰值</p>
+                  <p class="ref-desc">单芯片 32 GiB HBM、1,638 GB/s 带宽、918 TFLOPS BF16 稠密峰值</p>
                 </li>
                 <li class="ref-item">
-                  <a class="ref-link" href="https://colab.research.google.com/notebooks/tpu.ipynb" target="_blank" rel="noopener noreferrer">
-                    <span>Google Colab TPU 运行时官方指南</span>
+                  <a class="ref-link" href="https://docs.jax.dev/en/latest/pallas/tpu/details.html" target="_blank" rel="noopener noreferrer">
+                    <span>JAX Pallas · TPU 矩阵乘法精度</span>
                     <svg class="ref-ext-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
                   </a>
-                  <p class="ref-desc">JAX 与 PyTorch/XLA 环境配置及单芯片切片调度说明</p>
+                  <p class="ref-desc">TPU v5 与 v6e 的 FP8 E4M3 模拟计算说明</p>
                 </li>
               </ul>
             </div>
 
             <div class="ref-methodology">
-              <strong>口径说明：</strong>全表算力均已统一折算为稠密（Dense）峰值，避免 2:4 结构化稀疏翻倍误导；带 <code>FP8*</code> 标注的 L4 与 G4 在 FP16 累加时达到满速，在 FP32 累加时吞吐折半；基准费率已对齐 2026 年 11 月底实测，历史上出现的下浮属于跨月阶段性暗调而非实时低谷打折。
+              <strong>算力口径</strong>　按单卡或单芯片的稠密峰值比较。浮点用 TFLOPS，整数用 TOPS。横线表示不支持原生计算或缺少可比数据，不参与该项排名。每 CU 理论运算量（PFLOP/CU）= BF16 峰值（TFLOPS）× 3.6 ÷ 基准费率（CU/h），假设全程达到峰值。<br>
+              <strong>预算口径</strong>　CPU 和 H100 采用 2026 年 2 月样本，其余采用 11 月 24–25 日单会话样本，v6e 取 25 日。系统内存为运行时近似值，显存和 HBM 为标称容量。月费为美元示例，套餐按付费订阅筛选，实际权益、配额和费率请查看 Colab 面板。
             </div>
           </div>
           <footer class="ref-footer">
@@ -1547,7 +1562,7 @@
       'use strict';
 
       /* =======================================================================
-         1. 核心数据源（2026 年 11 月底核验，聚焦 Google AI 套餐与稠密算力）
+         1. 核心数据源（套餐示例、费率样本与稠密算力）
          ======================================================================= */
       const PLAN_PRESETS = [
         {
@@ -1606,7 +1621,7 @@
           high: 0,
           label: '0% 基准',
           coeff: '×1.00 固定',
-          desc: '按 2026 年 11 月底实测费率固定估算，不计额外波动'
+          desc: '按样本费率估算累计时长，不计额外波动'
         },
         {
           id: 'up15',
@@ -1614,7 +1629,7 @@
           high: 0.15,
           label: '+15% 上浮',
           coeff: '×1.00 ~ ×1.15',
-          desc: '以 2026 年 11 月底实测为基准，向上预留 15% 继续上浮空间'
+          desc: '按样本费率至上浮 15% 估算累计时长'
         },
         {
           id: 'up30',
@@ -1622,15 +1637,17 @@
           high: 0.30,
           label: '+30% 高压',
           coeff: '×1.00 ~ ×1.30',
-          desc: '参考 10 月底 A100 单次涨价幅度，向上预留 30% 缓冲'
+          desc: '按样本费率至上浮 30% 估算累计时长'
         }
       ];
 
       const METRIC_META = {
-        bf16: { label: 'BF16 稠密' },
-        lowprec: { label: 'FP8 / INT8' },
-        bw: { label: '显存带宽' },
-        eff: { label: '每 CU 性价比' }
+        bf16: { label: 'BF16 稠密', unit: 'TFLOPS' },
+        fp16: { label: 'FP16 稠密', unit: 'TFLOPS' },
+        fp8: { label: 'FP8 稠密', unit: 'TFLOPS' },
+        int8: { label: 'INT8 稠密', unit: 'TOPS' },
+        bw: { label: '显存带宽', unit: 'GB/s' },
+        eff: { label: 'BF16 / CU', unit: 'PFLOP/CU' }
       };
 
       const RUNTIMES = [
@@ -1638,19 +1655,19 @@
           id: 'std-cpu',
           name: '标准 CPU',
           category: 'CPU',
-          sub: 'Intel Xeon · 2 核',
+          sub: '2 vCPU',
           tierLabel: '免费/付费',
           tierType: 'free',
           ram: 12.7,
           vram: 0,
           bf16: 0,
-          lowPrec: 0,
-          lowPrecTag: '—',
+          fp16: 0,
+          fp8: 0,
+          int8: 0,
           bw: 0,
-          cuRate: 0.08,
-          histLowRate: 0.07,
-          refRate: '0.07–0.10 CU/h',
-          vcpu: '2 核',
+          cuRate: 0.07,
+          refRate: '2026 年 2 月样本',
+          vcpu: '2 vCPU',
           fp32: '—',
           fp4: '—',
           fp8Detail: '无硬件矩阵加速',
@@ -1660,19 +1677,19 @@
           id: 'high-ram-cpu',
           name: '高内存 CPU',
           category: 'CPU',
-          sub: 'Intel Xeon · ~8 核',
+          sub: '8 vCPU',
           tierLabel: '付费可用',
           tierType: 'paid',
           ram: 51,
           vram: 0,
           bf16: 0,
-          lowPrec: 0,
-          lowPrecTag: '—',
+          fp16: 0,
+          fp8: 0,
+          int8: 0,
           bw: 0,
-          cuRate: 0.25,
-          histLowRate: 0.20,
-          refRate: '0.20–0.32 CU/h',
-          vcpu: '~8 核',
+          cuRate: 0.24,
+          refRate: '2026 年 2 月样本',
+          vcpu: '8 vCPU',
           fp32: '—',
           fp4: '—',
           fp8Detail: '无硬件矩阵加速',
@@ -1687,18 +1704,18 @@
           tierType: 'free',
           ram: 12.7,
           vram: 16,
-          bf16: 65,
-          lowPrec: 130,
-          lowPrecTag: 'INT8',
+          bf16: 0,
+          fp16: 65,
+          fp8: 0,
+          int8: 130,
           bw: 320,
-          cuRate: 1.18,
-          histLowRate: 1.10,
-          refRate: '1.10–1.25 CU/h',
-          vcpu: '2 核 · 高内存版 ~51GB',
+          cuRate: 1.15,
+          refRate: '2026 年 11 月单会话样本 · 标准内存',
+          vcpu: '2 vCPU',
           fp32: '8.1 TFLOPS',
           fp4: '不支持',
-          fp8Detail: '不支持原生 FP8（仅 FP16 / INT8，且无原生 BF16）',
-          desc: '免费入门主力；不支持原生 BF16 与 FP8，但 320 GB/s 显存带宽略高于 L4。'
+          fp8Detail: '不支持原生 FP8 或 BF16。FP16 稠密峰值为 65 TFLOPS。',
+          desc: '本行按标准内存估算。高内存版样本为 51 GiB、8 vCPU，费率为 1.87 CU/h。'
         },
         {
           id: 'l4-gpu',
@@ -1710,17 +1727,17 @@
           ram: 53,
           vram: 24,
           bf16: 121,
-          lowPrec: 242.5,
-          lowPrecTag: 'FP8*',
+          fp16: 121,
+          fp8: 242.5,
+          int8: 242.5,
           bw: 300,
           cuRate: 1.94,
-          histLowRate: 1.55,
-          refRate: '年中 ~1.55 → 11 月底 ~1.94 CU/h',
-          vcpu: '12 核',
+          refRate: '2026 年 11 月单会话样本',
+          vcpu: '12 vCPU',
           fp32: '30.3 TFLOPS',
           fp4: '不支持',
-          fp8Detail: '原生 FP8：FP16 累加 242.5 TFLOPS，FP32 累加折半为 121 TFLOPS',
-          desc: '性价比甜点卡；12 核 + 53 GB 内存适合 7B–14B 量化微调，但 300 GB/s 显存带宽偏低。'
+          fp8Detail: 'NVIDIA 标称 FP8 稠密峰值为 242.5 TFLOPS。Google Cloud 的 G2 表列出 121 TFLOPS，未注明累加精度。',
+          desc: '24 GB 显存可用于量化微调，所需显存取决于模型、上下文长度和训练设置。'
         },
         {
           id: 'a100-40',
@@ -1732,17 +1749,17 @@
           ram: 83.5,
           vram: 40,
           bf16: 312,
-          lowPrec: 624,
-          lowPrecTag: 'INT8',
+          fp16: 312,
+          fp8: 0,
+          int8: 624,
           bw: 1555,
-          cuRate: 6.90,
-          histLowRate: 5.35,
-          refRate: '年中 ~5.35 → 11 月底 ~6.90 CU/h',
-          vcpu: '12 核',
+          cuRate: 6.73,
+          refRate: '2026 年 11 月单会话样本',
+          vcpu: '12 vCPU',
           fp32: '19.5 TFLOPS',
           fp4: '不支持',
-          fp8Detail: '不支持原生 FP8（仅支持 INT8 624 TOPS；加载 FP8 模型会反量化计算）',
-          desc: 'HBM2e 1,555 GB/s 高带宽训练主力，显存带宽为 L4 的 5 倍以上。'
+          fp8Detail: '不支持原生 FP8。INT8 稠密峰值为 624 TOPS。',
+          desc: 'HBM2 1,555 GB/s 高带宽训练主力，显存带宽为 L4 的 5 倍以上。'
         },
         {
           id: 'a100-80',
@@ -1751,20 +1768,20 @@
           sub: 'A100-SXM4 · Ampere',
           tierLabel: '付费可用',
           tierType: 'paid',
-          ram: 167,
+          ram: 167.1,
           vram: 80,
           bf16: 312,
-          lowPrec: 624,
-          lowPrecTag: 'INT8',
+          fp16: 312,
+          fp8: 0,
+          int8: 624,
           bw: 2039,
-          cuRate: 8.90,
-          histLowRate: 6.77,
-          refRate: '涨价前 ~6.77 → 11 月 ~8.88–8.96 CU/h',
-          vcpu: '12 核',
+          cuRate: 10.99,
+          refRate: '2026 年 11 月单会话样本 · 高内存',
+          vcpu: '12 vCPU',
           fp32: '19.5 TFLOPS',
           fp4: '不支持',
-          fp8Detail: '不支持原生 FP8（仅支持 INT8 624 TOPS）',
-          desc: '显存与内存翻倍，带宽提升至 2,039 GB/s，适合长上下文与大 Batch 训练。'
+          fp8Detail: '不支持原生 FP8。INT8 稠密峰值为 624 TOPS。',
+          desc: '相比 40 GB 版，显存和系统内存约翻倍，带宽提升至 2,039 GB/s，适合长上下文与大 Batch 训练。'
         },
         {
           id: 'g4-gpu',
@@ -1773,42 +1790,42 @@
           sub: 'RTX PRO 6000 Server · Blackwell',
           tierLabel: '付费 · 紧俏',
           tierType: 'tight',
-          ram: 176,
+          ram: 176.9,
           vram: 96,
-          bf16: 462,
-          lowPrec: 925,
-          lowPrecTag: 'FP8*',
+          bf16: 467.8,
+          fp16: 467.8,
+          fp8: 935.6,
+          int8: 935.6,
           bw: 1597,
-          cuRate: 10.05,
-          histLowRate: 8.71,
-          refRate: '年中 ~8.71–8.90 → 11 月底 ~10.05 CU/h',
-          vcpu: '48 核 · g4-standard-48',
-          fp32: '115 TFLOPS',
-          fp4: '1,850 TFLOPS 稠密',
-          fp8Detail: '原生 FP8（服务器版）：FP16 累加 ~925 TFLOPS，FP32 累加折半至 ~462 TFLOPS',
-          desc: '正式付费 AI Pro/Pro 已开放但高峰紧俏易连不上；单卡最大 96 GB 显存 + 48 核 + 原生 FP4。'
+          cuRate: 11.20,
+          refRate: '2026 年 11 月单会话样本',
+          vcpu: '48 vCPU',
+          fp32: '117 TFLOPS',
+          fp4: '1,871.2 TFLOPS 稠密',
+          fp8Detail: 'Google Cloud 列出的 G4 单卡 FP8 稠密峰值为 935.6 TFLOPS。',
+          desc: '配备 96 GB 显存，支持原生 FP4。可选机型受订阅和实时资源供应影响。'
         },
         {
           id: 'h100-gpu',
           name: 'H100 GPU',
           category: 'GPU',
           sub: 'H100 80GB SXM · Hopper',
-          tierLabel: '仅限 Ultra / Pro+',
+          tierLabel: 'Ultra / Pro+',
           tierType: 'proplus',
-          ram: 167,
+          ram: 230,
           vram: 80,
           bf16: 989.5,
-          lowPrec: 1979,
-          lowPrecTag: 'FP8',
+          fp16: 989.5,
+          fp8: 1979,
+          int8: 1979,
           bw: 3350,
-          cuRate: 18.00,
-          histLowRate: 16.50,
-          refRate: '~16.5–20.0 CU/h',
-          vcpu: '高配多核',
+          cuRate: 18.05,
+          refRate: '2026 年 2 月样本',
+          vcpu: '12 vCPU',
           fp32: '67 TFLOPS',
           fp4: '不支持',
-          fp8Detail: '全速原生 FP8：FP16 与 FP32 累加均为 1,979 TFLOPS 稠密（Colab 唯一全速 FP32 累加 FP8 卡）',
-          desc: '3,350 GB/s HBM3 顶级带宽与全速 FP8 训练吞吐，仅限 Google AI Ultra 或 Colab Pro+。'
+          fp8Detail: 'H100 SXM 的 FP8 稠密峰值为 1,979 TFLOPS。',
+          desc: '80 GB HBM3，带宽 3,350 GB/s。11 月样本未分配到 H100，内存和费率参考 2 月记录。'
         },
         {
           id: 'tpu-v5e',
@@ -1820,17 +1837,17 @@
           ram: 47,
           vram: 16,
           bf16: 197,
-          lowPrec: 393,
-          lowPrecTag: 'INT8',
+          fp16: 0,
+          fp8: 0,
+          int8: 393,
           bw: 819,
-          cuRate: 2.90,
-          histLowRate: 2.70,
-          refRate: '~2.70–3.10 CU/h',
-          vcpu: '24 核',
+          cuRate: 3.09,
+          refRate: '2026 年 11 月单会话样本',
+          vcpu: '24 vCPU',
           fp32: '—',
           fp4: '不支持',
-          fp8Detail: '不支持原生 FP8（MXU 仅原生加速 BF16 197 TFLOPS 与 INT8 393 TOPS）',
-          desc: '免费可试 XLA 芯片，197 TFLOPS BF16 与 819 GB/s 带宽领先 L4，不支持原生 FP8 硬件加速。'
+          fp8Detail: 'JAX Pallas 通过模拟执行 FP8 E4M3 矩阵乘法，表中不计入原生 FP8 峰值。',
+          desc: '单芯片配备 16 GiB HBM，样本中可用约 15.75 GiB。适合使用 JAX 的小规模实验。'
         },
         {
           id: 'tpu-v6e',
@@ -1839,30 +1856,33 @@
           sub: 'Cloud TPU v6e Trillium · 单芯片',
           tierLabel: '付费可用',
           tierType: 'paid',
-          ram: 176,
+          ram: 173,
           vram: 32,
           bf16: 918,
-          lowPrec: 1836,
-          lowPrecTag: 'INT8',
+          fp16: 0,
+          fp8: 0,
+          int8: 1836,
           bw: 1638,
-          cuRate: 4.10,
-          histLowRate: 3.80,
-          refRate: '~3.80–4.40 CU/h',
-          vcpu: '44 核',
+          cuRate: 6.09,
+          refRate: '2026 年 11 月单会话样本 · 11/24 为 5.09，11/25 为 6.09 CU/h',
+          vcpu: '44 vCPU',
           fp32: '—',
           fp4: '不支持',
-          fp8Detail: '不支持原生 FP8（原生加速 BF16 918 TFLOPS 与 INT8 1,836 TOPS；可用 HBM 31.25 GiB）',
-          desc: '算力性价比之王：918 TFLOPS BF16 稠密算力逼近 H100，但费率仅约四分之一，适配 JAX 与 PyTorch/XLA。'
+          fp8Detail: 'JAX Pallas 通过模拟执行 FP8 E4M3 矩阵乘法，表中不计入原生 FP8 峰值。',
+          desc: '单芯片配备 32 GiB HBM，系统预留后可分配约 31.25 GiB。'
         }
       ];
 
       /* 全局进度条最大基准值（筛选后保持视觉比例尺恒定） */
       const MAX_RAM = Math.max(...RUNTIMES.map((r) => r.ram));
       const MAX_VRAM = Math.max(...RUNTIMES.map((r) => r.vram));
-      const MAX_BF16 = Math.max(...RUNTIMES.map((r) => r.bf16));
-      const MAX_LOWPREC = Math.max(...RUNTIMES.map((r) => r.lowPrec));
-      const MAX_BW = Math.max(...RUNTIMES.map((r) => r.bw));
-      const MAX_EFF = Math.max(...RUNTIMES.map((r) => (r.bf16 > 0 ? r.bf16 / r.cuRate : 0)));
+      // 1 TFLOPS × 1 小时 = 3.6 PFLOP。按基准费率计算每 CU 的理论运算量。
+      function metricValue(r, key) {
+        return key === 'eff' ? 3.6 * r.bf16 / r.cuRate : r[key];
+      }
+      const METRIC_MAX = Object.fromEntries(Object.keys(METRIC_META).map((key) =>
+        [key, Math.max(...RUNTIMES.map((r) => metricValue(r, key)))]
+      ));
 
       /* =======================================================================
          2. 应用交互状态
@@ -1870,11 +1890,11 @@
       const state = {
         cuBudget: 200,
         activePlanId: 'ai-pro',     // 默认选中 Google AI Pro (200 CU)
-        isPremium: false,           // 当前预算档位是否解锁 Ultra / Pro+（H100 与后台运行）
-        volatilityId: 'up15',       // 默认按 11 月底实测 +15% 上浮预留
+        isPremium: false,           // 按所选套餐估算 H100 访问权限
+        volatilityId: 'up15',       // 默认按样本费率 +15% 上浮预留
         category: 'ALL',            // 'ALL' | 'CPU' | 'GPU' | 'TPU'
         tierFilter: 'all',          // 'all' | 'current' | 'free'
-        metricKey: 'bf16',          // 'bf16' | 'lowprec' | 'bw' | 'eff'
+        metricKey: 'bf16',          // 'bf16' | 'fp16' | 'fp8' | 'int8' | 'bw' | 'eff'
         sortKey: null,              // null | 'ram' | 'vram' | 'metric' | 'cuRate' | 'hours'
         sortDir: 'desc',            // 'desc' | 'asc'
         expandedIds: new Set(),     // 展开详情的机型 ID 集合
@@ -1908,6 +1928,10 @@
         return VOLATILITY_OPTIONS.find((opt) => opt.id === state.volatilityId) || VOLATILITY_OPTIONS[1];
       }
 
+      function formatRate(rate) {
+        return rate.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+      }
+
       function getVolCalc(cuRate) {
         const vol = getActiveVol();
         const minRate = cuRate * (1 - vol.low);
@@ -1919,50 +1943,15 @@
       }
 
       function getMetricInfo(r, metricKey) {
-        if (metricKey === 'bf16') {
-          if (r.bf16 <= 0) {
-            return { value: 0, pct: 0, html: '<span class="bar-val bar-val--muted">—</span>' };
-          }
-          const numStr = formatNum(r.bf16, r.bf16 % 1 !== 0 ? 1 : 0);
-          return {
-            value: r.bf16,
-            pct: Math.min(100, (r.bf16 / MAX_BF16) * 100),
-            html: `<span class="bar-val tabular-nums">${numStr}<span class="bar-unit">TF</span></span>`
-          };
-        }
-
-        if (metricKey === 'lowprec') {
-          if (r.lowPrec <= 0) {
-            return { value: 0, pct: 0, html: '<span class="bar-val bar-val--muted">—</span>' };
-          }
-          const numStr = formatNum(r.lowPrec, r.lowPrec % 1 !== 0 ? 1 : 0);
-          return {
-            value: r.lowPrec,
-            pct: Math.min(100, (r.lowPrec / MAX_LOWPREC) * 100),
-            html: `<span class="bar-val tabular-nums">${numStr}<span class="bar-unit">${r.lowPrecTag}</span></span>`
-          };
-        }
-
-        if (metricKey === 'bw') {
-          if (r.bw <= 0) {
-            return { value: 0, pct: 0, html: '<span class="bar-val bar-val--muted">—</span>' };
-          }
-          return {
-            value: r.bw,
-            pct: Math.min(100, (r.bw / MAX_BW) * 100),
-            html: `<span class="bar-val tabular-nums">${formatNum(r.bw, 0)}<span class="bar-unit">GB/s</span></span>`
-          };
-        }
-
-        // eff: 每 CU 获得的 BF16 算力性价比
-        if (r.bf16 <= 0) {
+        const value = metricValue(r, metricKey);
+        if (!value) {
           return { value: 0, pct: 0, html: '<span class="bar-val bar-val--muted">—</span>' };
         }
-        const eff = r.bf16 / r.cuRate;
+        const numStr = formatNum(value, metricKey === 'eff' || value % 1 ? 1 : 0);
         return {
-          value: eff,
-          pct: Math.min(100, (eff / MAX_EFF) * 100),
-          html: `<span class="bar-val tabular-nums">${eff.toFixed(1)}<span class="bar-unit">TF/CU</span></span>`
+          value,
+          pct: value / METRIC_MAX[metricKey] * 100,
+          html: `<span class="bar-val tabular-nums">${numStr}<span class="bar-unit">${METRIC_META[metricKey].unit}</span></span>`
         };
       }
 
@@ -1991,24 +1980,13 @@
         updateSliderFill();
 
         const activePlan = ALL_PLANS.find((p) => p.id === state.activePlanId);
-        if (activePlan) {
-          planNoteDisplay.textContent = activePlan.note;
-        } else {
-          const estUsd = (state.cuBudget * 0.1).toFixed(2);
-          planNoteDisplay.textContent = `自定义预算 · 按标准单价约 $${estUsd}`;
-        }
-
-        if (state.isPremium) {
-          privilegeBadge.className = 'privilege-badge privilege-badge--premium';
-          privilegeText.textContent = activePlan
-            ? '优先队列 · 解锁 H100 与 24h 后台运行'
-            : '参考权限：优先队列 · 解锁 H100 与 24h 后台运行';
-        } else {
-          privilegeBadge.className = 'privilege-badge privilege-badge--standard';
-          privilegeText.textContent = activePlan
-            ? '标准付费队列 · 含 A100/G4，不含 H100 与后台运行'
-            : '参考权限：标准付费队列 · 含 A100/G4，不含 H100 与后台运行';
-        }
+        planNoteDisplay.textContent = state.cuBudget === activePlan.cu
+          ? activePlan.note
+          : `自定义预算 · 权限参考 ${activePlan.label.split(' · ')[0]}`;
+        privilegeBadge.className = 'privilege-badge privilege-badge--' + (state.isPremium ? 'premium' : 'standard');
+        privilegeText.textContent = state.isPremium
+          ? '高级套餐估算 · H100 视供应情况而定'
+          : '标准套餐估算 · 默认不含 H100';
 
         // 渲染 4 档 Google AI 主按钮
         const presetGrid = document.getElementById('presetGrid');
@@ -2161,8 +2139,10 @@
               va = a.vram;
               vb = b.vram;
             } else if (state.sortKey === 'metric') {
-              va = getMetricInfo(a, state.metricKey).value;
-              vb = getMetricInfo(b, state.metricKey).value;
+              va = metricValue(a, state.metricKey);
+              vb = metricValue(b, state.metricKey);
+              // 未列出峰值的机型在两种排序方向下均置底。
+              if (!va || !vb) return Number(!va) - Number(!vb);
             } else if (state.sortKey === 'cuRate') {
               va = a.cuRate;
               vb = b.cuRate;
@@ -2221,14 +2201,14 @@
           return `
             <div class="rate-cell-wrap tabular-nums">
               <span class="rate-val">${r.cuRate.toFixed(2)}</span>
-              <span class="rate-range">上浮至 ${maxRate.toFixed(2)}</span>
+              <span class="rate-range">上浮至 ${formatRate(maxRate)}</span>
             </div>
           `;
         }
         return `
           <div class="rate-cell-wrap tabular-nums">
             <span class="rate-val">${r.cuRate.toFixed(2)}</span>
-            <span class="rate-range">${minRate.toFixed(2)}–${maxRate.toFixed(2)}</span>
+            <span class="rate-range">${formatRate(minRate)}–${formatRate(maxRate)}</span>
           </div>
         `;
       }
@@ -2250,14 +2230,14 @@
         if (isLocked) {
           return `
             <div class="hours-cell-wrap tabular-nums">
-              <span class="hours-locked" title="当前档位未解锁 H100（需 Google AI Ultra 或 Colab Pro+），时长仅供换算参考">
+              <span class="hours-locked" title="当前套餐估算不含 H100，时长仅供换算参考">
                 <svg class="lock-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
                   <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
                 </svg>
                 <span>${mainText}</span>
               </span>
-              <span class="hours-base-sub">${subText ? `${subText} · 需 Ultra` : '需 Ultra / Pro+'}</span>
+              <span class="hours-base-sub">仅供换算</span>
             </div>
           `;
         }
@@ -2271,63 +2251,17 @@
       }
 
       function renderDetailDrawer(r) {
-        const bf16Text = r.bf16 > 0
-          ? `${formatNum(r.bf16, r.bf16 % 1 !== 0 ? 1 : 0)} TFLOPS`
-          : '—';
-        const bwText = r.bw > 0 ? `${formatNum(r.bw, 0)} GB/s` : '—';
-        const effText = r.bf16 > 0 ? `${(r.bf16 / r.cuRate).toFixed(1)} TF / CU` : '—';
         const isLocked = r.tierType === 'proplus' && !state.isPremium;
-        const { vol, minRate, maxRate, baseHours, minHours, maxHours } = getVolCalc(r.cuRate);
-        const histHours = state.cuBudget / r.histLowRate;
-
-        let volCardsHtml = '';
-        if (vol.low === 0 && vol.high > 0) {
-          volCardsHtml = `
+        const vol = getActiveVol();
+        const volCardsHtml = VOLATILITY_OPTIONS.map((option) => {
+          const rate = r.cuRate * (1 + option.high);
+          return `
             <div class="drawer-vol-item">
-              <span class="drawer-vol-label">上浮保守 · ${maxRate.toFixed(2)} CU/h</span>
-              <span class="drawer-vol-val">${formatHours(minHours)}</span>
-            </div>
-            <div class="drawer-vol-item">
-              <span class="drawer-vol-label">11 月基准 · ${r.cuRate.toFixed(2)} CU/h</span>
-              <span class="drawer-vol-val">${formatHours(baseHours)}</span>
-            </div>
-            <div class="drawer-vol-item">
-              <span class="drawer-vol-label">历史低位 · ${r.histLowRate.toFixed(2)} CU/h</span>
-              <span class="drawer-vol-val">${formatHours(histHours)}</span>
+              <span class="drawer-vol-label">${option.label} · ${formatRate(rate)} CU/h</span>
+              <span class="drawer-vol-val">${formatHours(state.cuBudget / rate)}</span>
             </div>
           `;
-        } else if (vol.low > 0 && vol.high > 0) {
-          volCardsHtml = `
-            <div class="drawer-vol-item">
-              <span class="drawer-vol-label">上浮保守 · ${maxRate.toFixed(2)} CU/h</span>
-              <span class="drawer-vol-val">${formatHours(minHours)}</span>
-            </div>
-            <div class="drawer-vol-item">
-              <span class="drawer-vol-label">11 月基准 · ${r.cuRate.toFixed(2)} CU/h</span>
-              <span class="drawer-vol-val">${formatHours(baseHours)}</span>
-            </div>
-            <div class="drawer-vol-item">
-              <span class="drawer-vol-label">回落参考 · ${minRate.toFixed(2)} CU/h</span>
-              <span class="drawer-vol-val">${formatHours(maxHours)}</span>
-            </div>
-          `;
-        } else {
-          const up15Rate = r.cuRate * 1.15;
-          volCardsHtml = `
-            <div class="drawer-vol-item">
-              <span class="drawer-vol-label">若再涨 15% · ${up15Rate.toFixed(2)} CU/h</span>
-              <span class="drawer-vol-val">${formatHours(state.cuBudget / up15Rate)}</span>
-            </div>
-            <div class="drawer-vol-item">
-              <span class="drawer-vol-label">11 月基准 · ${r.cuRate.toFixed(2)} CU/h</span>
-              <span class="drawer-vol-val">${formatHours(baseHours)}</span>
-            </div>
-            <div class="drawer-vol-item">
-              <span class="drawer-vol-label">历史低位 · ${r.histLowRate.toFixed(2)} CU/h</span>
-              <span class="drawer-vol-val">${formatHours(histHours)}</span>
-            </div>
-          `;
-        }
+        }).join('');
 
         return `
           <tr class="detail-row" data-detail-for="${r.id}">
@@ -2337,14 +2271,14 @@
                   <div class="drawer-chip-wrap">
                     <span class="drawer-chip-name">${r.name} · ${r.sub}</span>
                     <span class="drawer-vcpu-pill">宿主机 ${r.vcpu}</span>
-                    <span class="drawer-vcpu-pill">社区实测轨迹 ${r.refRate}</span>
+                    <span class="drawer-vcpu-pill">费率来源 · ${r.refRate}</span>
                   </div>
                   ${r.tierType === 'tight'
-                    ? '<span class="tier-badge tier-badge--tight">AI Pro / Pro 正式付费可用 · 高峰动态池紧俏</span>'
+                    ? '<span class="tier-badge tier-badge--tight">G4 是否可选请查看当前账号的运行时菜单</span>'
                     : ''
                   }
                   ${isLocked
-                    ? '<span class="tier-badge tier-badge--proplus">需 Google AI Ultra 或 Colab Pro+ 解锁</span>'
+                    ? '<span class="tier-badge tier-badge--proplus">按 Ultra / Pro+ 估算</span>'
                     : ''
                   }
                 </div>
@@ -2354,27 +2288,29 @@
                     <div class="drawer-stat-label">FP32 稠密</div>
                     <div class="drawer-stat-value tabular-nums ${r.fp32 === '—' ? 'drawer-stat-value--muted' : ''}">${r.fp32}</div>
                   </div>
-                  <div class="drawer-stat">
-                    <div class="drawer-stat-label">BF16 / FP16 稠密</div>
-                    <div class="drawer-stat-value tabular-nums ${r.bf16 <= 0 ? 'drawer-stat-value--muted' : ''}">${bf16Text}</div>
-                  </div>
+                  ${['bf16', 'fp16', 'fp8', 'int8'].map((key) => `
+                    <div class="drawer-stat">
+                      <div class="drawer-stat-label">${METRIC_META[key].label}</div>
+                      <div class="drawer-stat-value tabular-nums">${getMetricInfo(r, key).html}</div>
+                    </div>
+                  `).join('')}
                   <div class="drawer-stat">
                     <div class="drawer-stat-label">FP4 稠密</div>
                     <div class="drawer-stat-value tabular-nums ${r.fp4.includes('TFLOPS') ? 'drawer-stat-value--accent' : 'drawer-stat-value--muted'}">${r.fp4}</div>
                   </div>
                   <div class="drawer-stat">
                     <div class="drawer-stat-label">显存 / HBM 带宽</div>
-                    <div class="drawer-stat-value tabular-nums ${r.bw <= 0 ? 'drawer-stat-value--muted' : ''}">${bwText}</div>
+                    <div class="drawer-stat-value tabular-nums">${getMetricInfo(r, 'bw').html}</div>
                   </div>
                   <div class="drawer-stat">
-                    <div class="drawer-stat-label">每 CU 算力性价比</div>
-                    <div class="drawer-stat-value tabular-nums ${r.bf16 <= 0 ? 'drawer-stat-value--muted' : ''}">${effText}</div>
+                    <div class="drawer-stat-label">每 CU 理论运算量（BF16）</div>
+                    <div class="drawer-stat-value tabular-nums">${getMetricInfo(r, 'eff').html}</div>
                   </div>
                 </div>
 
                 <div class="drawer-notes">
                   <div class="drawer-note-box">
-                    <strong>FP8 硬件与累加精度：</strong>${r.fp8Detail}
+                    <strong>低精度计算：</strong>${r.fp8Detail}
                   </div>
                   <div class="drawer-note-box">
                     <strong>定位与场景建议：</strong>${r.desc}
@@ -2383,7 +2319,7 @@
 
                 <div class="drawer-vol-box">
                   <div class="drawer-vol-header">
-                    <strong>当前预算 ${formatNum(state.cuBudget)} CU 可用时长估算</strong>
+                    <strong>当前预算 ${formatNum(state.cuBudget)} CU 累计时长估算</strong>
                     <span>预留模式：${vol.label}</span>
                   </div>
                   <div class="drawer-vol-grid tabular-nums">
@@ -2427,9 +2363,9 @@
           const ramPct = Math.min(100, (r.ram / MAX_RAM) * 100);
           const vramPct = r.vram > 0 ? Math.min(100, (r.vram / MAX_VRAM) * 100) : 0;
           const metric = getMetricInfo(r, state.metricKey);
-          const ramStr = `${formatNum(r.ram, r.ram % 1 !== 0 ? 1 : 0)} GB`;
+          const ramStr = `${formatNum(r.ram, r.ram % 1 !== 0 ? 1 : 0)} GiB`;
           const vramHtml = r.vram > 0
-            ? `<span class="bar-val tabular-nums">${formatNum(r.vram, 0)} GB</span>`
+            ? `<span class="bar-val tabular-nums">${formatNum(r.vram, 0)} ${r.category === 'TPU' ? 'GiB' : 'GB'}</span>`
             : '<span class="bar-val bar-val--muted">—</span>';
 
           htmlParts.push(`
@@ -2593,16 +2529,8 @@
         // CU 预算滑块实时联动
         const slider = document.getElementById('cuSlider');
         slider.addEventListener('input', (e) => {
-          const val = Number(e.target.value);
-          state.cuBudget = val;
-
-          const matched = ALL_PLANS.find((p) => p.cu === val);
-          if (matched) {
-            state.activePlanId = matched.id;
-            state.isPremium = matched.premium;
-          } else {
-            state.activePlanId = null;
-          }
+          // CU 余额可以来自多个来源，调整预算不改变订阅权限。
+          state.cuBudget = Number(e.target.value);
 
           renderBudgetCard();
           if (state.tierFilter === 'current' || state.sortKey === 'hours' || state.expandedIds.size > 0) {
